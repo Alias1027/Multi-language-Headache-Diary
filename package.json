@@ -17,6 +17,8 @@
     "test:care-browser": "node scripts/care-browser-check.mjs",
     "test:offline-browser": "node scripts/offline-browser-check.mjs",
     "test:clinician-browser": "node scripts/clinician-browser-check.mjs",
+    "test:logout-browser": "node scripts/logout-browser-check.mjs",
+    "test:clinician-registration": "node scripts/clinician-registration-browser-check.mjs",
     "test:android-browser": "node scripts/android-browser-check.mjs"
   },
   "author": "Junhui Liu M.D. <junhuiliu1025@gmail.com>"

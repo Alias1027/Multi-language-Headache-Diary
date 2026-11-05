@@ -26,7 +26,10 @@ $version=(Get-Content -LiteralPath (Join-Path $source 'package.json') -Raw | Con
 $bundleName="headache-diary-windows-x64-$version"
 $bundle=Join-Path $target $bundleName
 $guideName='开始使用'
-$resourceFiles=@('Start.ps1','Start.cmd','Stop.ps1','Stop.cmd','Test.cmd','使用说明.html')
+$launcherRoot=Join-Path $PSScriptRoot 'windows-portable'
+$launcherFiles=@('Start.ps1','Start.cmd','Stop.ps1','Stop.cmd','Test.cmd')
+foreach ($name in $launcherFiles) { if (!(Test-Path -LiteralPath (Join-Path $launcherRoot $name) -PathType Leaf)) { throw "Missing versioned launcher: $name" } }
+$resourceFiles=@('使用说明.html')
 foreach ($name in $resourceFiles) { if (!(Test-Path -LiteralPath (Join-Path $resourcesRoot $name) -PathType Leaf)) { throw "Missing portable resource: $name" } }
 $guideRoot=Join-Path $resourcesRoot $guideName
 if (!(Test-Path -LiteralPath $guideRoot -PathType Container)) { throw 'Missing getting-started guide.' }
@@ -45,6 +48,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Source whitelist check failed.' }
 New-Item -ItemType Directory -Path (Join-Path $bundle 'runtime') | Out-Null
 Copy-Item -LiteralPath $node,$license -Destination (Join-Path $bundle 'runtime')
 foreach ($name in $resourceFiles) { Copy-Item -LiteralPath (Join-Path $resourcesRoot $name) -Destination (Join-Path $bundle $name) }
+foreach ($name in $launcherFiles) { Copy-Item -LiteralPath (Join-Path $launcherRoot $name) -Destination (Join-Path $bundle $name) }
 Copy-Item -LiteralPath $guideRoot -Destination (Join-Path $bundle $guideName) -Recurse
 & $node (Join-Path $PSScriptRoot 'verify-guide-links.mjs') $bundle
 if ($LASTEXITCODE -ne 0) { throw 'Portable guide links or versions are invalid.' }

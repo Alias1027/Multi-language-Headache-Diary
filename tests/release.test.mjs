@@ -26,7 +26,7 @@ test('Release package retains dotfiles and exact source hashes; never packages t
 });
 test('Release gate refuses private files and symbolic links before copying',t=>{
  const {base,source}=clone(t),out=path.join(base,'out');
- for(const name of ['.env','local-keys.json','data/diary.sqlite','docs/audio.wav','docs/private.docx','android/private.jks','android/app.apk','android/local.properties']){
+ for(const name of ['.env','local-keys.json','data/diary.sqlite','docs/audio.wav','docs/private.docx','android/private.jks','android/app.apk','android/local.properties','docs/arbitrary.cmd','scripts/windows-portable/Unsafe.cmd']){
   const f=path.join(source,name);mkdirSync(path.dirname(f),{recursive:true});writeFileSync(f,'synthetic');
   assert.throws(()=>prepareRelease(source,out),/forbidden|Unexpected/i);assert.equal(existsSync(out),false);rmSync(f);if(name.startsWith('data/'))rmSync(path.join(source,'data'),{recursive:true});
  }

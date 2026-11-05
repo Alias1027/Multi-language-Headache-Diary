@@ -39,11 +39,24 @@ $ownedRecord=$null
 try {
   Invoke-Launcher $start @('-Port',$port.ToString(),'-NoBrowser')
   Check 'Start.cmd creates a healthy service from a clean bundle' ($LASTEXITCODE -eq 0)
-  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json
+  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json
   $firstId=$ownedRecord.id
   Check 'PID record binds this bundle and requested port' ($ownedRecord.server -eq (Join-Path $bundleRoot 'project\server\main.mjs') -and $ownedRecord.port -eq $port)
   Invoke-Launcher $start @('-Port',$port.ToString(),'-NoBrowser')
-  Check 'Repeated startup reuses the same process' ($LASTEXITCODE -eq 0 -and (Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json).id -eq $firstId)
+  Check 'Repeated startup reuses the same process' ($LASTEXITCODE -eq 0 -and (Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json).id -eq $firstId)
+  # PowerShell 7 writes UTF-8 without a BOM; desktop CMD invokes Windows PowerShell 5.1.
+  # Run this test bundle from a path containing non-ASCII characters as well as spaces.
+  foreach($bom in @($false,$true)) {
+    [IO.File]::WriteAllText($pidFile,($ownedRecord | ConvertTo-Json),[Text.UTF8Encoding]::new($bom))
+    Invoke-Launcher $start @('-Port',$port.ToString(),'-NoBrowser')
+    Check "Desktop startup reuses a UTF-8 PID record (BOM=$bom)" ($LASTEXITCODE -eq 0 -and (Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json).id -eq $firstId)
+    Invoke-Launcher $stop @('--no-pause')
+    Check "Desktop stop accepts a UTF-8 PID record (BOM=$bom)" ($LASTEXITCODE -eq 0 -and !(Test-Path -LiteralPath $pidFile) -and !(Get-Process -Id $firstId -ErrorAction SilentlyContinue))
+    Invoke-Launcher $start @('-Port',$port.ToString(),'-NoBrowser')
+    Check "Restart after UTF-8 PID stop succeeds (BOM=$bom)" ($LASTEXITCODE -eq 0)
+    $ownedRecord=Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $firstId=$ownedRecord.id
+  }
   $ErrorActionPreference='Continue'
   Invoke-Launcher $start @('-Port',(Free-Port).ToString(),'-NoBrowser') 'different-port.txt'
   $ErrorActionPreference='Stop'
@@ -73,7 +86,7 @@ try {
   $before | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'data-before.json') -Encoding UTF8
   Invoke-Launcher $start @('-Port',$port.ToString(),'-NoBrowser')
   Check 'Restart succeeds with existing local data' ($LASTEXITCODE -eq 0)
-  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json
+  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json
   Invoke-Launcher $stop @('--no-pause')
   Check 'Second stop succeeds' ($LASTEXITCODE -eq 0)
   $after=& $node --disable-warning=ExperimentalWarning $stateScript $dataRoot
@@ -102,7 +115,7 @@ try {
     $launch
   })
   foreach ($launch in $launches) { if (!$launch.WaitForExit(45000)) { throw 'Concurrent launcher timed out.' }; $launch.Refresh() }
-  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json
+  $ownedRecord=Get-Content -LiteralPath $pidFile -Raw -Encoding UTF8 | ConvertFrom-Json
   Check 'Two simultaneous launchers both succeed' (@($launches | Where-Object {$_.ExitCode -ne 0}).Count -eq 0)
   $ownCommand='^"?'+[regex]::Escape((Join-Path $bundleRoot 'runtime\node.exe'))+'"?\s+"'+[regex]::Escape((Join-Path $bundleRoot 'project\server\main.mjs'))+'"\s*$'
   $servers=@(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object {$_.CommandLine -match $ownCommand})
@@ -114,7 +127,8 @@ try {
   [pscustomobject]@{version=$bundleVersion;bundle=$bundleRoot;port=$port;checks=$results.Count;passed=$true;results=@($results.ToArray())} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'launcher-checks.json') -Encoding UTF8
 } finally {
   if ($ownedRecord -and (Get-Process -Id $ownedRecord.id -ErrorAction SilentlyContinue)) {
-    $ownedRecord | ConvertTo-Json | Set-Content -LiteralPath $pidFile -Encoding UTF8
+    # Keep the cleanup record readable by the original launcher even when a regression fails.
+    [IO.File]::WriteAllText($pidFile,($ownedRecord | ConvertTo-Json),[Text.UTF8Encoding]::new($true))
     Invoke-Launcher $stop @('--no-pause')
   }
 }

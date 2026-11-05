@@ -28,9 +28,9 @@
 | 国际化 | 八语言界面/报告、LTR/RTL、原文与结构化代码分离 | 母语临床审校、理解测试、地区变体 |
 | 邮箱与共享 | 本机模拟邮箱、授权、加密数据包、模拟医院回执、重试及撤销 | 真实邮件、医院身份匹配、接收协议及安全部署 |
 | 小程序 | 微信/支付宝/抖音网页入口准备代码 | 平台构建、准入、业务域名、原生扫码与真机测试 |
-| 发布与验证 | [GitHub仓库](https://github.com/Alias1027/Multi-language-Headache-Diary--)、源码边界检查、双语文档、便携/Android交付及公开测试邀请；新增Android编译CI | 当前0.8.2提交、远程CI与附件状态见[验收记录](VALIDATION.md)；独立用户、母语、临床、安全及预发布后真机验收仍待完成 |
+| 发布与验证 | [GitHub仓库](https://github.com/Alias1027/Multi-language-Headache-Diary)、源码边界检查、双语文档、便携/Android交付及公开测试邀请；新增Android编译CI | 当前0.8.2提交、远程CI与附件状态见[验收记录](VALIDATION.md)；独立用户、母语、临床、安全及预发布后真机验收仍待完成 |
 
-历史0.6.1的[远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/39118500923)对应提交 `c1644cd`，Ubuntu／Windows各137项测试通过；101项浏览器检查是当时本机合成验证。这些数字不替代当前0.8.2和Android预览包验收。旧标签、ZIP及校验文件保持冻结。公开邀请不代表独立参与者已完成体验，GitHub发布也不等于应用服务公网部署或临床验证。
+历史0.6.1的[远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/39118500923)对应提交 `c1644cd`，Ubuntu／Windows各137项测试通过；101项浏览器检查是当时本机合成验证。这些数字不替代当前0.8.2和Android预览包验收。旧标签、ZIP及校验文件保持冻结。公开邀请不代表独立参与者已完成体验，GitHub发布也不等于应用服务公网部署或临床验证。
 
 详细状态见 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)，实际测试证据见 [VALIDATION.md](VALIDATION.md)。
 

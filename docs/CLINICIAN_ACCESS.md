@@ -2,11 +2,11 @@
 
 ## 中文
 
-本功能已随[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)公开；真机与实际部署尚待验证。患者端仍用于头痛日记；医生入口只用于审阅、建议和随访记录，不是完整病历或电子处方平台。账号批准不等于医师执业资质认证；部署者负责线下核对身份及使用资格。
+本功能已随[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)公开；真机与实际部署尚待验证。患者端仍用于头痛日记；医生入口只用于审阅、建议和随访记录，不是完整病历或电子处方平台。账号批准不等于医师执业资质认证；部署者负责线下核对身份及使用资格。
 
 ### 1. 医生使用独立账号
 
-打开同一服务地址的 `/clinician.html`（本机默认 `http://127.0.0.1:8765/clinician.html`）。填写医生邮箱、独立密码（至少 12 个字符）及显示姓名，点击“申请医生账号”。不能使用患者账号；同一邮箱不能同时注册两种角色。申请后，先联系部署者审核，再登录。
+打开同一服务地址的 `/clinician.html`（本机默认 `http://127.0.0.1:8765/clinician.html`）。填写医生邮箱、独立密码（12–128 个字符）及显示姓名（1–80 个字符，不能只填空格），点击“申请医生账号”。不能使用患者账号；同一邮箱不能同时注册两种角色。申请后，先联系部署者审核，再登录。
 
 部署者在项目目录运行以下命令。数据目录必须指向对应服务，不能混用主库和预览库：
 
@@ -37,15 +37,15 @@
 
 患者连续离线日记保留；本版医生入口、授权和反馈提交需要连接服务。只有离线记录成功同步后医生才能看到它们。医生浏览内容仅保留在当前页面内存，不写入患者离线缓存；医生入口不提供离线登录。手机浏览器可以打开已部署的 HTTPS 地址，独立真实手机、弱网、跨设备、医患可用性及八种语言母语审核仍需真人验证。
 
-部署到公网前还需运营者完成 HTTPS、身份审核、账号找回流程、备份恢复、访问日志与隐私评估。本版不宣称临床有效性或法规合规认证。历史v0.7.0附件保持不变；[0.8.2标签提交的远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776)已通过，不能替代真实医师身份核验或临床测试。
+部署到公网前还需运营者完成 HTTPS、身份审核、账号找回流程、备份恢复、访问日志与隐私评估。本版不宣称临床有效性或法规合规认证。历史v0.7.0附件保持不变；[0.8.2标签提交的远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过，不能替代真实医师身份核验或临床测试。
 
 ## English
 
-This workflow is included in the [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2); physical-device and deployed-service use remain unverified. The patient headache diary remains the core product. The clinician workspace records reviews, advice and follow-up; it is not a full medical record or electronic prescribing system. Operator approval does not verify professional credentials; the operator must check identity and eligibility separately.
+This workflow is included in the [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2); physical-device and deployed-service use remain unverified. The patient headache diary remains the core product. The clinician workspace records reviews, advice and follow-up; it is not a full medical record or electronic prescribing system. Operator approval does not verify professional credentials; the operator must check identity and eligibility separately.
 
 ### Separate accounts and operator approval
 
-Open `/clinician.html` on the same service (default local URL: `http://127.0.0.1:8765/clinician.html`). Request a clinician account using a separate email, a password of at least 12 characters and a display name. Patient credentials cannot sign in here; one email cannot serve both roles. Contact the operator for approval before signing in. Patient and clinician sessions use separate cookies and may coexist in different tabs.
+Open `/clinician.html` on the same service (default local URL: `http://127.0.0.1:8765/clinician.html`). Request a clinician account using a separate email, a password of 12–128 characters and a display name of 1–80 characters (not whitespace only). Patient credentials cannot sign in here; one email cannot serve both roles. Contact the operator for approval before signing in. Patient and clinician sessions use separate cookies and may coexist in different tabs.
 
 From the project directory, the operator runs the `list` and `approve` commands shown above, replacing the example email. Choose the data directory belonging to that service. `suspend` disables an account and invalidates sessions. `reset-password` generates a new random password and invalidates sessions; deliver it privately, never through public logs or GitHub. These commands require server filesystem access; there is no public administration endpoint. Legacy simulated clinician records remain intact, but those accounts require explicit approval, a password reset and new patient permission before use.
 
@@ -69,7 +69,7 @@ Confirmed records retain clinician authorship, time, review ID and reviewed-summ
 
 Consecutive offline patient diaries remain supported. Clinician sign-in, permission and care submissions require a service connection; clinicians see offline diary changes only after successful synchronization. Clinician patient data stays in page memory and is not stored in the patient's offline cache. An HTTPS deployment is needed for remote/mobile use. Independent physical-device, cross-device, weak-network, usability and native-speaker checks remain pending.
 
-Public deployment still requires operational identity verification, HTTPS, account recovery, backup/restore, access-log and privacy review. No clinical effectiveness or regulatory certification is claimed. Historical v0.7.0 assets remain unchanged; [hosted CI for the 0.8.2 tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776) passed but does not verify clinician credentials or clinical use.
+Public deployment still requires operational identity verification, HTTPS, account recovery, backup/restore, access-log and privacy review. No clinical effectiveness or regulatory certification is claimed. Historical v0.7.0 assets remain unchanged; [hosted CI for the 0.8.2 tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) passed but does not verify clinician credentials or clinical use.
 
 ## 从旧版升级 / Updating an existing installation
 
@@ -80,3 +80,10 @@ Save current edits, close every diary tab and PWA window for the same address, t
 登录页分别显示患者与医生入口。患者登录后的建议页和授权设置不再重复放置医生登录按钮。
 
 The sign-in page offers distinct patient and clinician portals. Clinician sign-in links are no longer repeated in the patient advice page or authorization settings.
+
+
+## 登录与申请常见问题 / Sign-in and registration troubleshooting
+
+显示姓名仅申请新账号时必填；已有账号登录时可留空。表单会以所选八种语言提示姓名问题并保留其他输入。申请成功后的“等待批准”是账号状态，不是注册失败；部署者完成批准后，再由患者授权访问。可在新标签页直接打开 `/clinician.html`，无需先退出患者账号。示例账号只对创建它的服务和数据目录有效，完整发布包不预置通用密码。
+
+A display name is required only when requesting a new account; leave it empty when signing in to an existing account. Validation uses the selected one of eight languages and preserves other inputs. Pending approval after registration is an account state, not a registration failure. Operator approval and patient access permission remain separate. Open `/clinician.html` in a new tab without signing out of the patient portal. Demo accounts belong to the service/data directory where they were created; distribution packages contain no universal password.

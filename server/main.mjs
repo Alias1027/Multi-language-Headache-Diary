@@ -43,6 +43,12 @@ export function createApp({directory=process.env.HD_DATA_DIR||path.join(root,'..
       }
       if(route.startsWith('/api/clinician/'))return await clinicianAPI({store,req,res,url,json,deployment,attempts,address:boundary.clientAddress});
       const token=req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith('hd_session='))?.slice(11),session=store.authenticate(token);
+      // Expired sessions must still be able to clear their cookie and leave the cached diary.
+      // Active sessions continue through the existing CSRF and role checks below.
+      if(route==='/api/logout'&&req.method==='POST'&&!session){
+        if(token)store.logout(token);
+        res.setHeader('Set-Cookie',sessionCookie('',deployment,0));return json(200,{ok:true});
+      }
       const publicAuth=['/api/register','/api/login','/api/demo'].includes(route)&&req.method==='POST';
       if(!publicAuth&&!session)return json(401,{error:'login_required'});
       if(!publicAuth&&req.method!=='GET'&&req.headers['x-csrf-token']!==session.csrf)return json(403,{error:'invalid_csrf'});

@@ -1,10 +1,10 @@
 # Windows portable use and upgrade / Windows便携包与升级 — 0.8.2
 
-[Current v0.8.2 Release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2) · [Current checksums](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/download/v0.8.2/SHA256SUMS.txt) · [验证 / validation](VALIDATION.md)
+[Current v0.8.2 Release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [Current checksums](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/SHA256SUMS.txt) · [验证 / validation](VALIDATION.md)
 
-当前0.8.2 Windows便携包已作为[GitHub实验预发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)发布；Android APK另行提供，不在Windows ZIP内。下载后按同页SHA256SUMS.txt核验。真机验收安排在实验预发布之后。
+当前0.8.2 Windows便携包已作为[GitHub实验预发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)发布；Android APK另行提供，不在Windows ZIP内。下载后按同页SHA256SUMS.txt核验。真机验收安排在实验预发布之后。
 
-The 0.8.2 Windows portable package is available from the [GitHub research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2); the Android APK is a separate asset, not part of the Windows ZIP. Verify the downloaded package against SHA256SUMS.txt. Physical-device acceptance follows the experimental pre-release.
+The 0.8.2 Windows portable package is available from the [GitHub research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2); the Android APK is a separate asset, not part of the Windows ZIP. Verify the downloaded package against SHA256SUMS.txt. Physical-device acceptance follows the experimental pre-release.
 
 ## 中文
 
@@ -22,3 +22,12 @@ Choose headache-diary-windows-x64-0.8.2.zip for bundled Node.js24, notices, Star
 Before upgrading, export browser-pending records and sync or review conflicts, stop the service, and back up the complete data directory including SQLite and encryption keys. Preserve the old program. Replace project and launcher/guide files while retaining data, runtime and the same URL/port. Never overwrite existing data with a clean folder. A different origin means separate browser storage. Browser updates wait for old tabs to close; save first, close app tabs and reopen. IndexedDB is not intentionally erased. Verify records/reports after restart; retain a complete rollback copy.
 
 Server backups and browser-pending exports are separate. See [offline guide](OFFLINE_MOBILE.md). Default launch remains host-only. Optional [HTTPS deployment](MOBILE_DEPLOYMENT.md) enables a path for phone browsers; actual hosting and physical-device acceptance remain pending. This is a research pre-release, not a clinical service.
+
+
+## 2026-11-05 启动兼容性修复 / Launcher compatibility fix
+
+本机 Start.ps1 和 Stop.ps1 已明确按 UTF-8 读取启动记录，兼容 Windows PowerShell 5.1 与 PowerShell 7 写出的有/无 BOM 文件。包含中文和空格的解压路径无需改名；服务已运行时再次双击 Start.cmd 会复用原服务，不会另建账号或数据。进程路径、启动时间及命令行归属检查仍保留。若仍出现 PID 归属错误，不要直接删除记录或强制结束未知进程，应先核对运行的副本。
+
+The local Start.ps1 and Stop.ps1 now read the process record explicitly as UTF-8, supporting files with or without a BOM from Windows PowerShell 5.1 and PowerShell 7. Extraction paths containing non-ASCII characters and spaces do not need renaming. Reopening Start.cmd reuses the running service without creating another account or data store. Executable path, start-time and command-line ownership checks remain enforced. If an ownership error persists, verify which copy is running instead of deleting its record or stopping an unknown process.
+
+当前源码包含此维护修复；原 v0.8.2 Release 附件保持原快照。 / Current source includes this maintenance fix; original v0.8.2 Release assets retain their published snapshot.

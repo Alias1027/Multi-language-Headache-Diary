@@ -6,7 +6,7 @@
 
 ## 中文：当前状态与发布顺序
 
-[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)已在GitHub发布，尚未上架应用商店；旧版0.6.1/0.7.0的发布与CI属于历史证据，不能替代[本版CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776)。当前范围见[发布说明](RELEASE_NOTES_0.8.2.md)，发布技术门槛见[发布检查单](RELEASE_CHECKLIST.md)。
+[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)已在GitHub发布，尚未上架应用商店；旧版0.6.1/0.7.0的发布与CI属于历史证据，不能替代[本版CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)。当前范围见[发布说明](RELEASE_NOTES_0.8.2.md)，发布技术门槛见[发布检查单](RELEASE_CHECKLIST.md)。
 
 **按维护者安排，真机验收在实验预发布后进行，不作为本次实验预发布的前置条件。** 对外须保留“尚未真机验证”，先用合成病例收集反馈；不把模拟器通过写成正式临床使用、安全认证或全机型兼容。真机、母语和专业复核完成前，相关事项继续标为待验证。
 
@@ -63,11 +63,11 @@
     截图（仅合成数据，已检查无个人信息）：
     建议：
 
-联系 **Junhui Liu M.D. — junhuiliu1025@gmail.com** 或[官方仓库Issues](https://github.com/Alias1027/Multi-language-Headache-Diary--/issues)。安全问题私密反馈。可先发不含附件的简短描述，不要公开数据库、录音、密码、密钥或真实患者资料。公开[测试邀请](TEST_INVITATION.md)不表示已经招募或完成测试。
+联系 **Junhui Liu M.D. — junhuiliu1025@gmail.com** 或[官方仓库Issues](https://github.com/Alias1027/Multi-language-Headache-Diary/issues)。安全问题私密反馈。可先发不含附件的简短描述，不要公开数据库、录音、密码、密钥或真实患者资料。公开[测试邀请](TEST_INVITATION.md)不表示已经招募或完成测试。
 
 ## English: current status and release order
 
-The [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2) is published on GitHub, not in an app store. Published 0.6.1/0.7.0 results are historical and do not replace [version-specific hosted CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776). See [release notes](RELEASE_NOTES_0.8.2.md) and the [technical release gate](RELEASE_CHECKLIST.md).
+The [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) is published on GitHub, not in an app store. Published 0.6.1/0.7.0 results are historical and do not replace [version-specific hosted CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776). See [release notes](RELEASE_NOTES_0.8.2.md) and the [technical release gate](RELEASE_CHECKLIST.md).
 
 **Physical-device acceptance is scheduled after the experimental pre-release, at the maintainer's request, rather than being a prerequisite for it.** Keep “not yet physically device-validated” visible. Invite synthetic-data evaluation; emulator success does not establish clinical readiness, security certification or support for every device.
 
@@ -124,4 +124,4 @@ Record completion, approximate time, confusion and suggestions. These are usabil
     Screenshot (synthetic only, checked for personal information):
     Suggestion:
 
-Contact **Junhui Liu M.D. — junhuiliu1025@gmail.com**, or the [official repository's Issues](https://github.com/Alias1027/Multi-language-Headache-Diary--/issues). Report security concerns privately. Start with a short description without attachments; never publish databases, recordings, credentials, keys or patient information. A public [invitation](TEST_INVITATION.md) does not establish recruitment or completed testing.
+Contact **Junhui Liu M.D. — junhuiliu1025@gmail.com**, or the [official repository's Issues](https://github.com/Alias1027/Multi-language-Headache-Diary/issues). Report security concerns privately. Start with a short description without attachments; never publish databases, recordings, credentials, keys or patient information. A public [invitation](TEST_INVITATION.md) does not establish recruitment or completed testing.

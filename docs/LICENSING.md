@@ -2,7 +2,7 @@
 
 权利人 / Licensor: **Junhui Liu M.D.**  
 Email: [junhuiliu1025@gmail.com](mailto:junhuiliu1025@gmail.com)  
-GitHub：[官方仓库 / Official repository](https://github.com/Alias1027/Multi-language-Headache-Diary--) · [联系入口 / Issues](https://github.com/Alias1027/Multi-language-Headache-Diary--/issues)。授权申请可先通过邮箱联系；公开Issue不应包含保密资料。
+GitHub：[官方仓库 / Official repository](https://github.com/Alias1027/Multi-language-Headache-Diary) · [联系入口 / Issues](https://github.com/Alias1027/Multi-language-Headache-Diary/issues)。授权申请可先通过邮箱联系；公开Issue不应包含保密资料。
 
 本项目采用自定义 **Headache Diary Lab Personal Noncommercial Source-Available License 1.0**，以根目录 [LICENSE](../LICENSE) 的英文条款为准。它是源码可见许可，不是OSI认可的开源许可；不是MIT，也不是PolyForm标准许可证。
 

@@ -17,7 +17,8 @@ export function sourceFiles(root){
   const top=relative.split('/')[0];if(!trees.has(top)&&!rootFiles.has(relative))throw Error('Unexpected source path: '+relative);
   if(st.isDirectory()){walk(file);continue;}
   if(!st.isFile())throw Error('Nonregular source path: '+relative);
-  if(!rootFiles.has(relative)&&!extensions.has(path.extname(relative)))throw Error('Unexpected source type: '+relative);
+  const portableCommand=/^scripts\/windows-portable\/(?:Start|Stop|Test)\.cmd$/.test(relative);
+  if(!rootFiles.has(relative)&&!extensions.has(path.extname(relative))&&!portableCommand)throw Error('Unexpected source type: '+relative);
   files.push(relative);
  }};walk(root);return files;
 }

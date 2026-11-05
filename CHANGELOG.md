@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased maintenance — 2026-11-05
+
+- Make patient and clinician sign-out idempotent for expired/missing sessions while retaining active-session CSRF and origin checks.
+- Validate clinician display names before registration in eight languages; preserve entered credentials and distinguish operator approval from patient permission.
+- Read Windows process records as UTF-8 and version the portable launchers alongside source, so source packaging cannot silently reuse older external scripts.
+- Add HTTP/browser regressions and Windows launcher CI checks. Preserve the published v0.8.2 tag and original binaries.
+
 ## 0.8.2 — 2026-10-23 (research pre-release; original local engineering evidence retained below)
 
 - [GitHub v0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2) published with source ZIP, Windows portable ZIP, Android preview APK and checksums; [tagged-commit hosted CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776) passed. Physical-device acceptance remains pending.

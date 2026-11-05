@@ -1,6 +1,6 @@
 # 中文使用说明 — 0.8.2
 
-Web/服务端0.8.2与Android 0.1.0-preview已发布为[实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)；[本版远程自动测试](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776)已通过。**真机验收安排在实验预发布后，当前尚未真机验证。** 见[本版发布说明](RELEASE_NOTES_0.8.2.md)与[后续测试清单](RELEASE_PARTICIPATION.md)。
+Web/服务端0.8.2与Android 0.1.0-preview已发布为[实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)；[本版远程自动测试](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过。**真机验收安排在实验预发布后，当前尚未真机验证。** 见[本版发布说明](RELEASE_NOTES_0.8.2.md)与[后续测试清单](RELEASE_PARTICIPATION.md)。
 
 ## 0.8.2 登录入口与医生访问授权
 
@@ -17,7 +17,7 @@ Web/服务端0.8.2与Android 0.1.0-preview已发布为[实验预发布版](https
 
 > 0.8.2：医生入口与授权流程以 [CLINICIAN_ACCESS.md](CLINICIAN_ACCESS.md) 为准。旧版“模拟角色切换”已移除；下文涉及 v0.7.0 的发布/验证记录属于历史证据。当前新增范围需独立验证，未复用旧 CI 结果。
 
-当前[0.8.2 Release与下载](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2) · [本版自动检查](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776) · [英文指南](USER_GUIDE.en.md)。历史0.7.0附件保持独立；详见[版本验收](VALIDATION.md)。
+当前[0.8.2 Release与下载](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [本版自动检查](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) · [英文指南](USER_GUIDE.en.md)。历史0.7.0附件保持独立；详见[版本验收](VALIDATION.md)。
 
 用于合成病例演示。八语言界面可用；语音转写与字段提取仍限中文、英文，需配置适配器才能自动转写。
 
@@ -43,9 +43,9 @@ Windows便携交付可从“开始使用/01-Windows电脑/一键启动.cmd”进
 
 ## 选择当前包与既往下载
 
-[0.8.2预发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)包含源码ZIP、Windows x64便携ZIP、Android 0.1.0-preview APK和SHA256SUMS.txt；下载后按校验文件核对。源码需要Node.js24；便携包自带运行环境；Android包独立安装。详见[包类型与首次使用](WINDOWS_PORTABLE.md)和[Android指南](ANDROID_OFFLINE.md)。
+[0.8.2预发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)包含源码ZIP、Windows x64便携ZIP、Android 0.1.0-preview APK和SHA256SUMS.txt；下载后按校验文件核对。源码需要Node.js24；便携包自带运行环境；Android包独立安装。详见[包类型与首次使用](WINDOWS_PORTABLE.md)和[Android指南](ANDROID_OFFLINE.md)。
 
-**既往0.7.0下载：** 从 [v0.7.0 Release](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.7.0) 下载 [Windows x64 便携包](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/download/v0.7.0/headache-diary-windows-x64-0.7.0.zip) 或 [纯源码包](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/download/v0.7.0/headache-diary-source-0.7.0.zip)，并用同页 [SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/download/v0.7.0/SHA256SUMS.txt) 核对 SHA-256。Windows x64便携包带运行环境和一键入口；纯源码需自行安装Node.js 24。两者不含既有账号、数据、音频或密钥。
+**既往0.7.0下载：** 从 [v0.7.0 Release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.7.0) 下载 [Windows x64 便携包](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.7.0/headache-diary-windows-x64-0.7.0.zip) 或 [纯源码包](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.7.0/headache-diary-source-0.7.0.zip)，并用同页 [SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.7.0/SHA256SUMS.txt) 核对 SHA-256。Windows x64便携包带运行环境和一键入口；纯源码需自行安装Node.js 24。两者不含既有账号、数据、音频或密钥。
 
 便携包先全部解压到新文件夹，再运行 `Start.cmd`；不要在压缩包中直接启动或覆盖原有数据。详细步骤见[双语下载与首次使用](WINDOWS_PORTABLE.md)。感兴趣的用户可阅读[测试邀请](TEST_INVITATION.md)，使用[合成任务与反馈格式](RELEASE_PARTICIPATION.md)；机构及商业用途仍须书面授权。
 
@@ -122,4 +122,7 @@ Windows便携交付可从“开始使用/01-Windows电脑/一键启动.cmd”进
 当前模拟共享只发送日记摘要，不含新增方案和反馈；打印和下载的医生摘要含随访附录。真实医师认证、机构接入和消息送达仍需后续部署；反馈和回执不表示实时监护。详见[患者工作流](PATIENT_WORKFLOW.md)和[产品对照](PRODUCT_COMPARISON.md)。
 
 
-历史0.6.1及0.7.0标签和附件保留；当前0.8.2 / Android 0.1.0-preview使用[独立发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary--/releases/tag/v0.8.2)与[对应远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary--/actions/runs/40021043776)。
+历史0.6.1及0.7.0标签和附件保留；当前0.8.2 / Android 0.1.0-preview使用[独立发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)与[对应远程CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)。
+
+
+医生可直接打开同一服务的 `/clinician.html?lang=zh`，无需先退出患者账号；患者与医生使用独立登录会话。2026-11-05 维护修复后，登录已过期时点击“退出”也能返回登录页，不再反复提示重新登录。未同步记录或未提交填写仍需按页面提示先处理，不能以退出清除。当前主分支源码包含此维护修复，原 v0.8.2 已发布附件保持不变。

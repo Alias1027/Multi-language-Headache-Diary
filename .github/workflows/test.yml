@@ -18,6 +18,10 @@ jobs:
           node-version: '24'
       - run: npm test
       - run: npm run check:release
+      - name: Verify Windows CMD launchers on a Unicode path
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-windows-launchers.ps1 -NodePath (Get-Command node).Source -Destination (Join-Path $env:RUNNER_TEMP 'headache-launcher-check')
       - name: Package clean source and verify extracted files
         shell: pwsh
         run: |
@@ -44,6 +48,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify multi-day offline diary and weak-network recovery
         run: npm run test:offline-browser
+      - name: Verify expired-session logout and clinician sign-in navigation
+        run: npm run test:logout-browser
+      - name: Verify clinician registration validation in all eight languages
+        run: npm run test:clinician-registration
       - name: Verify Android web UI with a simulated native bridge (not a device test)
         run: npm run test:android-browser
 
