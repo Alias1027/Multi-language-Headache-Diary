@@ -1,6 +1,7 @@
 import {native,storage,locks} from './bridge.mjs';
 import {createEngine,httpsOrigin,PROFILE_KEY} from './engine.mjs';
-import {encryptBackup,decryptBackup} from './backup.mjs';
+import {JOURNAL_KEY} from '../../public/offline-queue.mjs';
+import {encryptBackup,restoreBackup} from './backup.mjs';
 import {mobileText} from './strings.mjs';
 import {languages,translate,direction} from '../../public/i18n.mjs';
 import {createDiaryWorkspace,diaryText} from '../../public/diary-ui.mjs';
@@ -30,7 +31,7 @@ async function render(){
  if(page==='settings'){const binding=profile.binding;app.innerHTML+=backupHTML()+`<section class="mobile-block"><h2>${e(M('connect'))}</h2><p>${e(M('networkHint'))}</p>${binding?`<p>${e(M('linked'))}: <bdi>${e(binding.email)}<br>${e(binding.origin)}</bdi></p>`:''}<p>${e(M('linkHint'))}</p><form id="login">${field('origin',M('service'),'url',binding?.origin||'','required placeholder="https://diary.example.org"')}${field('email',T('email'),'email',binding?.email||'','required autocomplete="username"')}${field('password',T('password'),'password','','required minlength="10" autocomplete="current-password"')}<label class="check"><input type="checkbox" name="register">${e(T('register'))}</label><button class="primary">${e(M('preview'))}</button></form>${remote?`<div class="notice"><p><bdi>${e(remote.user.email)}</bdi> · ${remote.vault.days.length} ${e(T('days'))}<br><bdi>${e(remote.vault.enrolled)} · ${e(remote.vault.timezone)}</bdi></p>${button('bind','confirmLink')}</div>`:''}<div class="actions">${button('sync','sync')}${button('logout','logout')}</div></section><section class="mobile-block"><h2>${e(T('accessTitle'))}</h2>${connected&&binding?renderAccess(grants,lookup,T):`<p>${e(T('onlineCareOnly'))}</p>`}</section>`;}
  if(page==='care'){app.innerHTML+=`<p>${e(M('cached'))}: <bdi>${e(careAt||'—')}</bdi></p><p>${e(T('onlineCareOnly'))}</p>${renderCare({care,state:engine.view(),tab:careTab,draft:careDraft,lang,t:T})}`;if(!connected)app.querySelectorAll('.care-panel form input,.care-panel form select,.care-panel form textarea,.care-panel form button').forEach(x=>x.disabled=true);}
 }
-function backupHTML({recoveryOnly=false}={}){return `<section class="mobile-block"><h2>${e(M(recoveryOnly?'restore':'backup'))}</h2>${recoveryOnly?'':`<p>${e(M('restoreHint'))}</p>`}<label>${e(M('password'))}<input id="backup-password" type="password" minlength="12" autocomplete="new-password"></label><p>${e(M('passwordHint'))}</p><div class="actions">${recoveryOnly?'':button('backup','backup')}${button('restore','restore')}${button('rollback','restorePrevious')}</div></section>`;}
+function backupHTML({recoveryOnly=false}={}){return `<section class="mobile-block" data-recovery-only="${recoveryOnly}"><h2>${e(M(recoveryOnly?'restore':'backup'))}</h2>${recoveryOnly?'':`<p>${e(M('restoreHint'))}</p>`}<label>${e(M('password'))}<input id="backup-password" type="password" minlength="12" autocomplete="new-password"></label><p>${e(M('passwordHint'))}</p><div class="actions">${recoveryOnly?'':button('backup','backup')}${button('restore','restore')}${button('rollback','restorePrevious')}</div></section>`;}
 let audioURLs=[];
 async function mountVoice(el){audioURLs.forEach(u=>URL.revokeObjectURL(u));audioURLs=[];const recordings=Object.entries(await storage.all()).filter(([k])=>k.startsWith('audio-'));el.innerHTML=`<p>${e(M('recordHint'))}</p><div class="actions">${button('record','record')}${button('audio','pick')}</div><p>${recordings.length} · ${e(M('recordSaved'))}</p>${recordings.map(([,r])=>{const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))],{type:r.mime}));audioURLs.push(url);return `<p><bdi>${e(r.at)} · ${Math.round(r.bytes/1024)} KB</bdi></p><audio controls preload="none" src="${url}"></audio>`;}).join('')}`;}
 async function flushDiary(){if(!await diary.flush())throw new Error('saving');}
@@ -40,7 +41,26 @@ async function action(event){const b=event.target.closest('[data-mobile],[data-a
   if(m==='page'){await flushDiary();page=b.dataset.page;await render();window.scrollTo(0,0);}
   else if(m==='record'||m==='audio'){await flushDiary();await native(m==='record'?'record':'audio');await render();diary.openVoice();say(M('recordSaved'));}
   else if(m==='backup'){await flushDiary();const password=document.querySelector('#backup-password').value,text=await encryptBackup(await storage.all(),password);await native('export',{text});document.querySelector('#backup-password').value='';say(M('backupDone'));}
-  else if(m==='restore'){await flushDiary();const password=document.querySelector('#backup-password').value,text=await native('import'),snapshot=await decryptBackup(text,password);if(!confirm(M('restoreConfirm')))return;await native('restore',{value:snapshot});await resetAfterRestore();}
+  else if(m==='restore'){
+   await flushDiary();
+   const field=document.querySelector('#backup-password'), password=field.value;
+   const text=await native('import');
+   const recoveryOnly=b.closest('[data-recovery-only]')?.dataset.recoveryOnly==='true';
+   const result=await restoreBackup(text,password,{
+     // If the vault could not be read at startup, don't require another read
+     // just to recover it. Native restore still saves the previous slot.
+     read:async()=>recoveryOnly?null:{
+       [PROFILE_KEY]:await storage.get(PROFILE_KEY),
+       [JOURNAL_KEY]:await storage.get(JOURNAL_KEY)
+     },
+     confirm:()=>confirm(M('restoreConfirm')),
+     commit:value=>native('restore',{value})
+   });
+   field.value='';
+   if(result==='duplicate')say(M('restoreDuplicate'));
+   if(result==='older')say(M('restoreOlder'));
+   if(result==='restored')await resetAfterRestore();
+  }
   else if(m==='rollback'){await flushDiary();if(!confirm(M('restoreConfirm')))return;await native('rollback');await resetAfterRestore();}
   else if(m==='bind'){
    if(!remote)throw new Error('linkFirst');const local=engine.view().vault;
@@ -54,7 +74,7 @@ async function action(event){const b=event.target.closest('[data-mobile],[data-a
   else if(a==='revoke-doctor'){grants=await api('/api/care/access',{revoke:true,clinicianId:b.dataset.id});await render();}
   else if(a==='care-evidence'){const report=care.assessments.find(x=>x.id===b.dataset.id)?.report;say(report?JSON.stringify(report.summary):M('noData'));}
   else if(a==='care-amend'&&b.dataset.kind==='patientPlans'){careDraft=structuredClone(care.patientPlans.find(r=>r.id===b.dataset.id));careDraft.previousId=careDraft.id;delete careDraft.id;await render();} else if(a==='care-cancel'){careDraft=null;await render();}
- }catch(err){say(M('error')+' '+(T(err.message)===err.message?'('+err.message+')':T(err.message)));}finally{busy=false;if(b.isConnected)b.disabled=false;}
+ }catch(err){say(m==='restore'&&err.message!=='cancelled'?M('restoreFailed'):M('error')+' '+(T(err.message)===err.message?'('+err.message+')':T(err.message)));}finally{busy=false;if(b.isConnected)b.disabled=false;}
 }
 let remoteOrigin='';
 app.addEventListener('click',action);
@@ -69,5 +89,5 @@ app.addEventListener('submit',async ev=>{
   else if(f.id==='patient-plan-form'||f.classList.contains('feedback-form')){const kind=f.dataset.careKind||'feedback';if(f.dataset.previous)data.previousId=f.dataset.previous;if(kind==='feedback'){data.planId=f.dataset.plan;data.planKind=f.dataset.planKind||'plans';}const result=await api('/api/care/save',{kind,record:data,revision:care.revision,operationId:crypto.randomUUID()});care=result.care;careDraft=null;await loadCare();await render();say(T('saved'));}
  }catch(err){say(M('error')+' '+(T(err.message)===err.message?'('+err.message+')':T(err.message)));}finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
 });
-async function resetAfterRestore(){await native('disconnect');connected=false;remote=null;csrf='';diary.reset();await engine.load();lang=engine.profile()?.language||lang;const cache=await storage.get('android-care-cache');care=cache?.care||null;grants=null;careAt=cache?.at||'';page='diary';await render();say(M('restoreDone'));}
+async function resetAfterRestore(){await native('disconnect');connected=false;remote=null;remoteOrigin='';csrf='';careDraft=null;lookup=null;care=null;grants=null;diary.reset();await engine.load();lang=engine.profile()?.language||lang;const cache=await storage.get('android-care-cache');care=cache?.care||null;grants=null;careAt=cache?.at||'';page='diary';await render();say(M('restoreDone'));}
 try{await engine.load();lang=engine.profile()?.language||lang;const cache=await storage.get('android-care-cache');care=cache?.care||null;careAt=cache?.at||'';await render();}catch(err){app.innerHTML=`<section class="mobile-block"><h1>${e(M('title'))}</h1><p>${e(M(globalThis.AndroidBridge?'error':'nativeOnly'))}</p><p>${e(err.message)}</p></section>${globalThis.AndroidBridge?backupHTML({recoveryOnly:true}):''}`;}

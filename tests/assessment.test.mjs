@@ -32,8 +32,8 @@ test('Daily assessment: no preventive treatment is valid, but missing answers ar
   const saved=validate('days',d);assert.equal(saved.preventiveTaken,'not_applicable');assert.equal(saved.dailyImpact,'none');assert.equal(saved.dayAssessmentVersion,1);
   assert.equal(validate('days',{...d,preventiveTaken:'unknown',dailyImpact:'unknown'}).dailyImpact,'unknown');
 });
-test('Legacy unfilled lists stay unanswered in the editor; six-language required labels are available',()=>{
-  for(const lang of ['zh','en','es','fr','ru','ar']){
+test('Legacy unfilled lists stay unanswered in the editor; eight-language required labels are available',()=>{
+  for(const lang of ['zh','en','es','fr','ru','ar','hi','ur']){
     const t=k=>assessmentText(lang,k)||k,html=renderAssessment({symptoms:[],suspectedTriggers:[]},t,CODES),day=renderDayAssessment({},t);
     assert.ok(html.includes(t('assessmentTitle')));assert.ok(html.includes('data-assessment'));assert.ok(!html.includes('<details'));
     assert.ok(!html.includes('value="none" selected'));assert.ok(!html.includes('value="unknown" selected'));

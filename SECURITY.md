@@ -28,4 +28,4 @@ Keep keys and databases together in controlled backups. Do not upload `data/`, l
 
 ## Reporting
 
-For the [public repository](https://github.com/Alias1027/Multi-language-Headache-Diary--), use GitHub private vulnerability reporting if enabled; that setting has not been verified by this release. Otherwise contact Junhui Liu M.D. privately at junhuiliu1025@gmail.com before sharing details. No dedicated security-response time commitment is established. Do not post credentials or real clinical material in a public issue.
+For the [public repository](https://github.com/Alias1027/Multi-language-Headache-Diary), use GitHub private vulnerability reporting if enabled; that setting has not been verified by this release. Otherwise contact Junhui Liu M.D. privately at junhuiliu1025@gmail.com before sharing details. No dedicated security-response time commitment is established. Do not post credentials or real clinical material in a public issue.

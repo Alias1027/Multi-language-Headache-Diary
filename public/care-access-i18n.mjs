@@ -1,5 +1,9 @@
 export const accessCatalogs={
   "zh": {
+    "clinician_session_changed": "医生登录状态已改变，原工作台已关闭。请重新登录。",
+    "clinician_access_changed": "患者授权已变更。请刷新列表，核对授权后重新选择患者。",
+    "verifyingClinician": "正在核对医生身份和患者授权…",
+    "clinicianCheckFailed": "暂时无法核对身份和授权。工作台已隐藏，联网后请重试。",
     "loginChoices": "选择登录入口",
     "patientLogin": "患者登录",
     "clinicianLogin": "医生登录",
@@ -52,6 +56,10 @@ export const accessCatalogs={
     "simulated_clinician": "合成病例医生记录"
   },
   "en": {
+    "clinician_session_changed": "The clinician session changed. The old workspace was closed. Sign in again.",
+    "clinician_access_changed": "Patient access changed. Refresh the list, check access and select the patient again.",
+    "verifyingClinician": "Checking clinician identity and patient access…",
+    "clinicianCheckFailed": "Unable to verify identity and access. The workspace is hidden. Reconnect and retry.",
     "loginChoices": "Choose a sign-in portal",
     "patientLogin": "Patient sign-in",
     "clinicianLogin": "Clinician sign-in",
@@ -104,6 +112,10 @@ export const accessCatalogs={
     "simulated_clinician": "Synthetic-case clinician entry"
   },
   "es": {
+    "clinician_session_changed": "La sesión del profesional cambió. Se cerró el espacio anterior. Vuelva a iniciar sesión.",
+    "clinician_access_changed": "La autorización del paciente cambió. Actualice la lista, compruebe el acceso y vuelva a seleccionar al paciente.",
+    "verifyingClinician": "Verificando la identidad del profesional y la autorización del paciente…",
+    "clinicianCheckFailed": "No se pueden verificar la identidad y el acceso. La vista está oculta. Vuelva a conectarse e inténtelo de nuevo.",
     "loginChoices": "Elegir acceso",
     "patientLogin": "Acceso de pacientes",
     "clinicianLogin": "Acceso de profesionales",
@@ -156,6 +168,10 @@ export const accessCatalogs={
     "simulated_clinician": "Registro de caso sintético"
   },
   "fr": {
+    "clinician_session_changed": "La session du professionnel a changé. L’ancien espace a été fermé. Reconnectez-vous.",
+    "clinician_access_changed": "L’autorisation du patient a changé. Actualisez la liste, vérifiez les droits et sélectionnez à nouveau le patient.",
+    "verifyingClinician": "Vérification de l’identité du professionnel et de l’autorisation du patient…",
+    "clinicianCheckFailed": "Impossible de vérifier l’identité et les droits. L’espace est masqué. Rétablissez la connexion et réessayez.",
     "loginChoices": "Choisir un accès",
     "patientLogin": "Connexion patient",
     "clinicianLogin": "Connexion soignant",
@@ -208,6 +224,10 @@ export const accessCatalogs={
     "simulated_clinician": "Saisie sur cas synthétique"
   },
   "ru": {
+    "clinician_session_changed": "Сеанс врача изменился. Предыдущая рабочая область закрыта. Войдите снова.",
+    "clinician_access_changed": "Разрешение пациента изменилось. Обновите список, проверьте доступ и выберите пациента снова.",
+    "verifyingClinician": "Проверяем личность врача и разрешение пациента…",
+    "clinicianCheckFailed": "Не удалось проверить личность и доступ. Рабочая область скрыта. Подключитесь к сети и повторите попытку.",
     "loginChoices": "Выберите вход",
     "patientLogin": "Вход для пациента",
     "clinicianLogin": "Вход для врача",
@@ -260,6 +280,10 @@ export const accessCatalogs={
     "simulated_clinician": "Запись по синтетическому случаю"
   },
   "ar": {
+    "clinician_session_changed": "تغيّرت جلسة الطبيب وأُغلقت مساحة العمل السابقة. سجّل الدخول مجددًا.",
+    "clinician_access_changed": "تغيّر إذن المريض. حدّث القائمة وتحقق من الإذن ثم أعد اختيار المريض.",
+    "verifyingClinician": "جارٍ التحقق من هوية الطبيب وإذن المريض…",
+    "clinicianCheckFailed": "تعذّر التحقق من الهوية والإذن. أُخفيت مساحة العمل. اتصل بالشبكة ثم أعد المحاولة.",
     "loginChoices": "اختر بوابة الدخول",
     "patientLogin": "دخول المريض",
     "clinicianLogin": "دخول الطبيب",
@@ -312,6 +336,10 @@ export const accessCatalogs={
     "simulated_clinician": "إدخال طبيب لحالة اصطناعية"
   },
   "hi": {
+    "clinician_session_changed": "डॉक्टर का सत्र बदल गया है। पिछला कार्यक्षेत्र बंद कर दिया गया है। फिर से साइन इन करें।",
+    "clinician_access_changed": "मरीज़ की अनुमति बदल गई है। सूची रीफ़्रेश करें, अनुमति जाँचें और मरीज़ को फिर से चुनें।",
+    "verifyingClinician": "डॉक्टर की पहचान और मरीज़ की अनुमति की जाँच हो रही है…",
+    "clinicianCheckFailed": "पहचान और अनुमति की जाँच नहीं हो सकी। कार्यक्षेत्र छिपा दिया गया है। नेटवर्क से जुड़कर फिर से कोशिश करें।",
     "loginChoices": "लॉगिन का प्रवेश चुनें",
     "patientLogin": "मरीज़ लॉगिन",
     "clinicianLogin": "डॉक्टर लॉगिन",
@@ -364,6 +392,10 @@ export const accessCatalogs={
     "simulated_clinician": "कृत्रिम मामले में चिकित्सक की प्रविष्टि"
   },
   "ur": {
+    "clinician_session_changed": "ڈاکٹر کا سیشن بدل گیا ہے۔ پچھلی کام کی جگہ بند کر دی گئی ہے۔ دوبارہ سائن ان کریں۔",
+    "clinician_access_changed": "مریض کی اجازت بدل گئی ہے۔ فہرست تازہ کریں، اجازت کی جانچ کریں اور مریض کو دوبارہ منتخب کریں۔",
+    "verifyingClinician": "ڈاکٹر کی شناخت اور مریض کی اجازت کی تصدیق ہو رہی ہے…",
+    "clinicianCheckFailed": "شناخت اور اجازت کی تصدیق نہیں ہو سکی۔ کام کی جگہ چھپا دی گئی ہے۔ نیٹ ورک سے جڑ کر دوبارہ کوشش کریں۔",
     "loginChoices": "لاگ اِن کا راستہ منتخب کریں",
     "patientLogin": "مریض کا لاگ اِن",
     "clinicianLogin": "ڈاکٹر کا لاگ اِن",

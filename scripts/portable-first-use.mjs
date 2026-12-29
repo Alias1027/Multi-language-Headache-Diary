@@ -34,7 +34,7 @@ try{
  await page.locator('[name=preventiveTaken]').selectOption('not_applicable');await page.locator('[name=dailyImpact]').selectOption('none');
  const note='Synthetic first-use check / 首次使用虚构记录';
  await page.locator('#unified-day fieldset[data-kind=days] textarea[name=notes]').fill(note);
- async function save(){const p=page.waitForResponse(r=>r.url().endsWith('/api/diary/batch')&&r.request().method()==='POST');await page.locator('.diary-savebar button[type=submit]').click();const r=await p;assert.equal(r.status(),200,await r.text());await page.locator('.diary-savebar button:not([disabled])').waitFor();}
+ async function save(){const p=page.waitForResponse(r=>r.url().endsWith('/api/diary/batch')&&r.request().method()==='POST');await page.locator('.diary-savebar button[type=submit]').click();await page.locator('[data-guide-confirm]').click();const r=await p;assert.equal(r.status(),200,await r.text());await page.locator('.diary-savebar button[type=submit]:not([disabled])').waitFor();}
  await save();let saved=await state();assert.equal(saved.vault.days.length,initial.vault.days.length+1);assert.equal(saved.vault.days.find(d=>d.date===date).notes,note);
  for(const key of ['episodes','medications','preventives'])assert.deepEqual(saved.vault[key],initial.vault[key]);
  results.push({check:'new daily status saved through patient UI; untouched event templates do not save'});

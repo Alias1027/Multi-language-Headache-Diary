@@ -1,4 +1,5 @@
 import {assessmentIssues,dayAssessmentIssues,ASSESSMENT_FIELDS} from './episode-assessment.mjs';
+import {normalizePeak} from './daily-scale.mjs';
 export const RULE_VERSION = '0.1.0';
 import {LANGUAGES,GLOSSARY_VERSION} from './locale-registry.mjs';
 export {LANGUAGES};
@@ -52,7 +53,7 @@ export function validate(kind,r,now=new Date().toISOString()) {
   if(kind==='days') {
     ensure(validDate(r.date));
     ensure(!dayAssessmentIssues(r).length,'invalid_day_assessment');
-    return {...base,dayAssessmentVersion:1,dailyImpact:r.dailyImpact,date:r.date,headache:select(r.headache,['yes','no','unknown']),acute:select(r.acute,['yes','no','unknown']),exposures:list(r.exposures||[],CODES.triggers),exposuresComplete:!!r.exposuresComplete,migraine:select(r.migraine||'unknown',['yes','no','unknown']),migraineSource:'patient',preventiveTaken:select(r.preventiveTaken||'unknown',['yes','no','not_applicable','unknown'])};
+    return {...base,dayAssessmentVersion:1,dayPeak:normalizePeak(r),dailyImpact:r.dailyImpact,date:r.date,headache:select(r.headache,['yes','no','unknown']),acute:select(r.acute,['yes','no','unknown']),exposures:list(r.exposures||[],CODES.triggers),exposuresComplete:!!r.exposuresComplete,migraine:select(r.migraine||'unknown',['yes','no','unknown']),migraineSource:'patient',preventiveTaken:select(r.preventiveTaken||'unknown',['yes','no','not_applicable','unknown'])};
   }
   if(kind==='episodes') {
     ensure(Array.isArray(r.quality)&&r.quality.length>0,'invalid_episode_quality');
@@ -83,6 +84,7 @@ export function applyRecord(vault,kind,input,operationId,now=new Date().toISOStr
   if(vault.operations.includes(operationId)) return {duplicate:true,revision:vault.revision};
   const r=validate(kind,input,now), records=vault[kind];
   const old=records.find(x=>x.id===r.id);
+  if(kind==='days' && r.headache==='yes' && !Object.hasOwn(input,'dayPeak') && old?.dayPeak != null) r.dayPeak=old.dayPeak;
   ensure((old?.revision||0)===r.revision,'revision_conflict');
   if(kind==='days') ensure(!records.some(x=>x.date===r.date&&x.id!==r.id),'date_conflict');
   const eventDate=kind==='days'?r.date:kind==='preventives'?r.start:dateAt(r.start||r.at,vault.timezone);
@@ -92,23 +94,92 @@ export function applyRecord(vault,kind,input,operationId,now=new Date().toISOStr
   vault.revision++; vault.operations.push(operationId);
   return {record:r,revision:vault.revision};
 }
+// A missing end only establishes pain at onset unless the episode is ongoing.
+function evidenceEnd(episode, nowMs) {
+  if (episode.end) return Date.parse(episode.end);
+  return episode.endStatus === 'ongoing' ? nowMs + 1 : Date.parse(episode.start) + 1;
+}
+
+export function episodeOverlaps(episode, lo, hi, nowMs) {
+  return lo < hi && Date.parse(episode.start) < hi && evidenceEnd(episode, nowMs) > lo;
+}
+
+// The form checks before review. The queue repeats the same check on its own
+// up-to-date vault under lock. A revised event must still overlap this date.
+export function diaryDayIssue(vault,date,rows,nowMs) {
+  const zone=vault.timezone,lo=boundary(date,zone),hi=boundary(addDays(date,1),zone);
+  const overlaps=r=>episodeOverlaps(r,lo,hi,nowMs);
+  const taken=r=>dateAt(r.at,zone)===date;
+  let day,episode=false,dose=false;
+  for(const {kind,record} of rows){
+    if(kind==='days')day=record;
+    if(kind==='episodes')episode=true;
+    if(kind==='medications')dose=true;
+    if(kind==='days'&&record.date!==date||kind==='medications'&&!taken(record)||kind==='episodes'&&!overlaps(record)){
+      return {code:'invalid_diary_date',kind,id:record.id,field:kind==='episodes'?'start':kind==='medications'?'at':'diaryDate'};
+    }
+  }
+  if(day.headache==='no'&&(episode||vault.episodes.some(overlaps)))return {code:'invalid_diary_headache_conflict',field:'headache'};
+  if(day.acute==='no'&&(dose||vault.medications.some(taken)))return {code:'invalid_diary_medication_conflict',field:'acute'};
+  return null;
+}
+
+// Jump by local midnight, reusing boundaries across overlapping attacks and DST transitions.
+function observedEpisodeDates(episodes, lo, hi, nowMs, zone, evidence) {
+  const days = new Set();
+  const nextMidnight = new Map();
+  for (const episode of episodes) {
+    let cursor = Math.max(lo, Date.parse(episode.start));
+    const stop = Math.min(hi, evidenceEnd(episode, nowMs));
+    while (cursor < stop) {
+      const date = dateAt(cursor, zone);
+      days.add(date);
+      if (evidence) {
+        const entry = evidence.get(date) || {};
+        if (cursor === Date.parse(episode.start)) entry.starts = (entry.starts || 0) + 1;
+        else entry.continued = true;
+        evidence.set(date, entry);
+      }
+      if (!nextMidnight.has(date)) nextMidnight.set(date, boundary(addDays(date, 1), zone));
+      cursor = nextMidnight.get(date);
+    }
+  }
+  return days;
+}
+
 function unionMinutes(intervals) {
   intervals.sort((a,b)=>a[0]-b[0]);let total=0,end=-Infinity;
   for(const [s,e] of intervals){total+=Math.max(0,e-Math.max(s,end));end=Math.max(e,end);}return Math.round(total/60000*10)/10;
 }
-export function summarize(v,from,to,now=new Date().toISOString()) {
+export function summarize(v,from,to,now=new Date().toISOString(),{visitEvidence=false}={}) {
   const zone=v.timezone, all=dates(from,to),today=dateAt(now,zone), eligible=all.filter(d=>d>=v.enrolled&&d<today);
   const lo=boundary(eligible[0]||from,zone), hi=eligible.length?boundary(addDays(eligible.at(-1),1),zone):lo,nowMs=Date.parse(now);
-  const relevant=eligible.length?v.episodes.filter(e=>Date.parse(e.start)<hi && (e.end?Date.parse(e.end):e.endStatus==='ongoing'?nowMs:Date.parse(e.start)+1)>lo):[];
-  const episodeDays=new Set();
-  for(const e of relevant) for(const d of eligible){const start=Date.parse(e.start),end=e.end?Date.parse(e.end):e.endStatus==='ongoing'?nowMs:start+1;if(start<boundary(addDays(d,1),zone)&&end>boundary(d,zone))episodeDays.add(d);}
-  const ds=v.days.filter(d=>eligible.includes(d.date)),known=ds.filter(d=>d.headache!=='unknown');
+  const relevant = v.episodes.filter(e => episodeOverlaps(e, lo, hi, nowMs));
+  // Only the current interval of a visit report gets the whitelisted date evidence.
+  // The external sharing and previous-period paths retain their original schema.
+  const evidence = visitEvidence ? new Map() : null;
+  const episodeDays = observedEpisodeDates(relevant, lo, hi, nowMs, zone, evidence);
+  const completeDates = new Set(eligible);
+  const ds = v.days.filter(d => completeDates.has(d.date));
+  const known = ds.filter(d => d.headache === 'yes' || d.headache === 'no');
+  const daysByDate = new Map(ds.map(d => [d.date, d]));
+  const knownDates = new Set(known.map(d => d.date));
   const positives=new Set(ds.filter(d=>d.headache==='yes').map(d=>d.date));for(const d of episodeDays)positives.add(d);
   const conflicts=ds.filter(d=>d.headache==='no'&&episodeDays.has(d.date)).map(d=>d.date);
-  const meds=v.medications.filter(m=>eligible.includes(dateAt(m.at,zone))), medDays=new Set(meds.map(m=>dateAt(m.at,zone)));
+  const meds=v.medications.filter(m=>completeDates.has(dateAt(m.at,zone))), medDays=new Set(meds.map(m=>dateAt(m.at,zone)));
   const medConflicts=ds.filter(d=>d.acute==='no'&&medDays.has(d.date)).map(d=>d.date);
-  const medKnown=new Set(ds.filter(d=>d.acute!=='unknown').map(d=>d.date));for(const d of medDays)medKnown.add(d);
-  const clinicalKnown=new Set(known.map(d=>d.date));for(const d of episodeDays)clinicalKnown.add(d);
+  if (evidence) {
+    for (const d of ds) {
+      const day = evidence.get(d.date) || {};
+      day.recorded = true;
+      if (['yes','no'].includes(d.acute)) day.acute = d.acute;
+      if (['limited','unable','none'].includes(d.dailyImpact)) day.impact = d.dailyImpact;
+      if (d.headache === 'yes' && Number.isInteger(d.dayPeak) && d.dayPeak >= 1 && d.dayPeak <= 10) day.peak = d.dayPeak;
+      evidence.set(d.date, day);
+    }
+  }
+  const medKnown=new Set(ds.filter(d=>d.acute==='yes'||d.acute==='no').map(d=>d.date));for(const d of medDays)medKnown.add(d);
+  const clinicalKnown=new Set(knownDates);for(const d of episodeDays)clinicalKnown.add(d);
   const byClass=Object.fromEntries(CODES.drugClass.map(c=>[c,new Set(meds.filter(m=>m.drugClass===c).map(m=>dateAt(m.at,zone))).size]));
   const response={eligible:meds.length,inWindow:0,painFree:0,notPainFree:0,missing:0,outsideWindow:0,functionRecovered:0,functionKnown:0};
   for(const m of meds){ if(!m.followup||m.followup.painFree==='unknown'){response.missing++;continue;}const minutes=(Date.parse(m.followup.at)-Date.parse(m.at))/60000; if(minutes<90||minutes>150){response.outsideWindow++;continue;} response.inWindow++; if(m.followup.painFree==='yes')response.painFree++;else response.notPainFree++; }
@@ -116,8 +187,8 @@ export function summarize(v,from,to,now=new Date().toISOString()) {
   const completed=relevant.filter(e=>e.end);const intensities=relevant.map(e=>e.intensity).filter(x=>x!==null&&x!==undefined);
   return {ruleVersion:RULE_VERSION,from,to,timezone:zone,eligibleDays:eligible.length,excludedDays:all.length-eligible.length,
     statusDays:known.length,coverage:eligible.length?Math.round(known.length/eligible.length*1000)/10:null,unknownDays:eligible.length-known.length,
-    clinicalKnownDays:clinicalKnown.size,headacheDays:positives.size,episodeInferredDays:[...episodeDays].filter(d=>!known.some(x=>x.date===d)),conflicts,medConflicts,
-    episodes:relevant.filter(e=>e.start>=new Date(lo).toISOString()&&e.start<new Date(hi).toISOString()).length,carriedIn:relevant.filter(e=>Date.parse(e.start)<lo).length,
+    clinicalKnownDays:clinicalKnown.size,headacheDays:positives.size,episodeInferredDays:[...episodeDays].filter(d=>!knownDates.has(d)),conflicts,medConflicts,
+    episodes:relevant.filter(e=>Date.parse(e.start)>=lo).length,carriedIn:relevant.filter(e=>Date.parse(e.start)<lo).length,
     ongoing:relevant.filter(e=>!e.end&&e.endStatus==='ongoing').length,unknownEnds:relevant.filter(e=>!e.end&&e.endStatus==='unknown').length,
     completedDurations:completed.map(e=>({id:e.id,minutes:(Date.parse(e.end)-Date.parse(e.start))/60000})),
     completedUnionMinutes:unionMinutes(completed.map(e=>[Math.max(lo,Date.parse(e.start)),Math.min(hi,Date.parse(e.end))])),
@@ -128,12 +199,12 @@ export function summarize(v,from,to,now=new Date().toISOString()) {
     patientMigraineDays:ds.filter(d=>d.migraine==='yes').length,exposureDays:ds.filter(d=>d.exposuresComplete).length,
     dailyImpact:{...Object.fromEntries(CODES.impact.map(c=>[c,ds.filter(d=>d.dailyImpact===c).length])),unanswered:eligible.length-ds.filter(d=>CODES.impact.includes(d.dailyImpact)).length},
     preventiveAdherence:{yes:ds.filter(d=>d.preventiveTaken==='yes').length,no:ds.filter(d=>d.preventiveTaken==='no').length,unknown:eligible.length-ds.filter(d=>['yes','no','not_applicable'].includes(d.preventiveTaken)).length},
-    calendar:eligible.map(date=>({date,status:ds.find(d=>d.date===date)?.headache||'unknown',episode:episodeDays.has(date),medication:medDays.has(date),conflict:conflicts.includes(date)})),
+    calendar:eligible.map(date=>({date,status:daysByDate.get(date)?.headache||'unknown',episode:episodeDays.has(date),medication:medDays.has(date),conflict:conflicts.includes(date),...evidence?.get(date)})),
     preventives:v.preventives.filter(p=>p.start<=to&&(!p.end||p.end>=from))};
 }
-export function createReport(v,from,to,language,now=new Date().toISOString()) {
+export function createReport(v,from,to,language,now=new Date().toISOString(),options) {
   ensure(LANGUAGES.includes(language));const count=dates(from,to).length, prevTo=addDays(from,-1),prevFrom=addDays(from,-count);
-  return {id:crypto.randomUUID(),version:v.reports.length+1,sourceRevision:v.revision,createdAt:now,language,glossaryVersion:GLOSSARY_VERSION,synthetic:v.synthetic,summary:summarize(v,from,to,now),previous:summarize(v,prevFrom,prevTo,now)};
+  return {id:crypto.randomUUID(),version:v.reports.length+1,sourceRevision:v.revision,createdAt:now,language,glossaryVersion:GLOSSARY_VERSION,synthetic:v.synthetic,summary:summarize(v,from,to,now,options),previous:summarize(v,prevFrom,prevTo,now)};
 }
 export function toFHIR(v,subject='synthetic-patient') {
   return {resourceType:'Bundle',type:'collection',meta:{tag:[{system:'urn:headache-diary:mode',code:v.synthetic?'synthetic':'experimental'}]},entry:v.days.map(d=>({resource:{resourceType:'QuestionnaireResponse',id:d.id,status:'completed',subject:{identifier:{system:'urn:headache-diary:local',value:subject}},authored:d.updatedAt,item:[{linkId:'date',answer:[{valueDate:d.date}]},{linkId:'headache',answer:[{valueCoding:{system:'urn:headache-diary:status',code:d.headache}}]},{linkId:'acute-medication',answer:[{valueCoding:{system:'urn:headache-diary:status',code:d.acute}}]}]}}))};

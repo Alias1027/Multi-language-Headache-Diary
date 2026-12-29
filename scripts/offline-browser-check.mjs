@@ -3,7 +3,7 @@ import {APP_VERSION} from '../public/release.mjs';
 // This emulates connectivity and viewport conditions; it does not certify a physical phone.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -35,8 +35,8 @@ app.server.on('request',(req,res)=>{
   originalHandler(req,res);
 });
 async function startBrowser({offline=false}={}){
-  context=await chromium.launchPersistentContext(profileDirectory,launchOptions);
-  await context.setOffline(offline);page=context.pages()[0]||await context.newPage();
+  context=await chromium.launchPersistentContext(profileDirectory,{...launchOptions,offline});
+  page=context.pages()[0]||await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror',error=>errors.push(error.stack||error.message));page.on('dialog',dialog=>dialog.accept());
   await page.goto(origin,{waitUntil:'domcontentloaded'});
@@ -73,7 +73,7 @@ async function fillEntry(date,note,entryPage=page){
 async function entry(date,note,entryPage=page){
   await fillEntry(date,note,entryPage);
   const page=entryPage;
-  await page.locator('#unified-diary-form button[type=submit]').click();
+  await page.locator('#unified-diary-form button[type=submit]').click();await page.locator('[data-guide-confirm]').click();
 }
 async function sync(){
   await page.locator('[data-action=sync]').first().click();
@@ -88,14 +88,55 @@ try{
   await startBrowser();await login();await page.locator('#unified-diary-form').waitFor();
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const shellCache=await page.evaluate(async(version)=>{
-    const name=(await caches.keys()).find(key=>key==='headache-shell-'+version);
+  const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+  const cacheName=sw.match(/const\s+CACHE\s*=\s*['"]([^'"]+)['"]/)?.[1];
+  assert.ok(cacheName==='headache-shell-'+APP_VERSION||cacheName?.startsWith('headache-shell-'+APP_VERSION+'-'));
+  const shellCache=await page.evaluate(async(expected)=>{
+    const names=(await caches.keys()).filter(key=>key.startsWith('headache-shell-'));
+    if(names.length!==1||names[0]!==expected)throw new Error('Unexpected installed shell cache: '+names.join(', '));
+    const name=names[0];
     const cache=await caches.open(name);
     return {name,paths:(await cache.keys()).map(request=>new URL(request.url).pathname),loadedModules:performance.getEntriesByType('resource').map(resource=>new URL(resource.name).pathname).filter(path=>path.endsWith('.mjs'))};
-  },APP_VERSION);
-  assert.equal(shellCache.name,'headache-shell-'+APP_VERSION);
+  },cacheName);
+  assert.equal(shellCache.name,cacheName);
   for(const asset of new Set(['/diary-drafts.mjs','/offline-queue.mjs','/network.mjs',...shellCache.loadedModules]))assert.ok(shellCache.paths.includes(asset),'loaded module must be in service-worker cache: '+asset);
   results.push({check:'first authenticated setup, service-worker control and all loaded modules cached',cachedAssets:shellCache.paths.length});
+
+  const currentStatus=await page.locator('.statusline').innerText();
+  async function disconnectEmpty(){
+    await context.setOffline(true);
+    await page.waitForFunction(value=>document.querySelector('.statusline').textContent!==value,currentStatus);
+  }
+  await disconnectEmpty();
+  const unsentNote=page.locator('[data-kind=days] [name=notes]');
+  await unsentNote.fill('Keep this note during an idle reconnect');
+  const idleForm=await page.locator('#unified-diary-form').elementHandle();
+  const connected=page.waitForResponse(r=>r.url().endsWith('/api/state'),{timeout:4000});
+  await context.setOffline(false);
+  assert.equal((await connected).status(),200);
+  await page.waitForFunction(value=>document.querySelector('.statusline').textContent===value,currentStatus);
+  assert.equal(await idleForm.evaluate(el=>el.isConnected),true);
+  assert.equal(await unsentNote.inputValue(),'Keep this note during an idle reconnect');
+  assert.equal((await journal()).pending.length,0);
+  await idleForm.dispose();
+  results.push({check:'reconnecting an empty queue confirms service availability without replacing a draft'});
+
+  // A different patient may now be signed in, even if this tab has no queued entries.
+  await disconnectEmpty();
+  assert.equal((await context.request.post(origin+'/api/login',{data:{email:otherEmail,password}})).status(),200);
+  await context.setOffline(false);
+  await page.locator('.topbar [data-action=reauth]').waitFor();
+  assert.equal((await journal()).baseState.user.id,userId);
+  assert.equal(await unsentNote.inputValue(),'Keep this note during an idle reconnect');
+  await page.locator('.topbar [data-action=reauth]').click();
+  assert.equal(await page.locator('#reauth-form [name=email]').inputValue(),email);
+  await login(email,'#reauth-form');
+  await page.locator('#reauth-form').waitFor({state:'detached'});
+  assert.equal(await unsentNote.inputValue(),'Keep this note during an idle reconnect');
+  await page.locator('[data-diary-action=clear]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-kind=days] [name=notes]')?.value==='');
+  assert.deepEqual(app.store.get(otherId).vault,otherInitial);
+  results.push({check:'empty-queue reconnect after an account change keeps the draft and requires the original account'});
 
   await context.setOffline(true);
   await entry(dates[0],'Offline first day');await waitQueue(1);
@@ -116,7 +157,14 @@ try{
   await cdp.send('Network.clearBrowserCache');await cdp.detach();
   await context.close();context=null;
   await startBrowser({offline:true});await page.locator('#unified-diary-form').waitFor();
-  assert.deepEqual((await journal()).pending,firstQueue.pending);
+  // A last connectivity probe can fail as the first browser closes. Only its transient
+  // diagnostic may differ. Keep every payload, status, account and operation ID identical.
+  function pendingContent({error,...item}){
+    assert.equal(item.status,'pending');
+    if(error!==undefined)assert.equal(error,'network_unavailable');
+    return item;
+  }
+  assert.deepEqual((await journal()).pending.map(pendingContent),firstQueue.pending.map(pendingContent));
   assert.equal(await page.locator('[name=diaryDate]').isEnabled(),true);
   results.push({check:'cold browser restart with HTTP cache cleared restores encrypted queue and editable diary offline from service-worker cache'});
 
@@ -146,6 +194,36 @@ try{
   assert.equal(synced.days.find(d=>d.date===dates[0]).revision,2);
   for(const kind of ['episodes','medications','preventives'])assert.deepEqual(synced[kind],initialVault[kind]);
   results.push({check:'reconnect and explicit sync commit all dates in order, correction is one revised day, other clinical records unchanged'});
+
+  const onlineStatus=await page.locator('.statusline').innerText();
+  await context.setOffline(true);
+  await page.waitForFunction(value=>document.querySelector('.statusline').textContent!==value,onlineStatus);
+  await context.setOffline(false);
+  await page.waitForFunction(value=>document.querySelector('.statusline').textContent===value,onlineStatus);
+  const firstUpload=page.waitForResponse(r=>r.url().endsWith('/api/diary/batch'),{timeout:5000});
+  await entry(dates[0],'First edit after reconnect');
+  assert.equal((await firstUpload).status(),200);
+  await waitQueue(0);
+  assert.equal(app.store.get(userId).vault.days.find(d=>d.date===dates[0]).notes,'First edit after reconnect');
+  results.push({check:'first diary save after a clean reconnection commits without a manual sync'});
+
+  // A connectivity probe must not discard the report backing an already visible download button.
+  await page.locator('[data-page=report]').click();
+  await page.locator('#report-form button[type=submit]').click();
+  await page.locator('[data-action=download-report]').waitFor();
+  await context.setOffline(true);
+  await page.waitForFunction(value=>document.querySelector('.statusline').textContent!==value,onlineStatus);
+  await context.setOffline(false);
+  await page.waitForFunction(value=>document.querySelector('.statusline').textContent===value,onlineStatus);
+  const reportDownload=page.waitForEvent('download');
+  await page.locator('[data-action=download-report]').click();
+  const stream=await (await reportDownload).createReadStream();
+  const chunks=[];
+  for await(const chunk of stream)chunks.push(chunk);
+  assert.ok(JSON.parse(Buffer.concat(chunks).toString())?.summary,'the download must include the active report');
+  await page.locator('[data-page=patient]').click();
+  await page.locator('#unified-diary-form').waitFor();
+  results.push({check:'restoring connectivity keeps the open visit report downloadable'});
 
   // Simulate a server commit whose response never reaches the browser.
   let ambiguousCommits=0;
@@ -194,7 +272,7 @@ try{
   assert.equal(await page.evaluate(async uid=>Object.values((await(await import('/offline.mjs')).localVault.get('diary-drafts-v2-'+uid))?.drafts||{}).some(d=>d.day.notes==='Draft must survive quota failure'),userId),true);
   assert.deepEqual(app.store.get(userId).vault,beforeQuota);
   await page.evaluate(async()=>{const {localVault}=await import('/offline.mjs');localVault.put=globalThis.__restoreQuotaPut;delete globalThis.__restoreQuotaPut;});
-  await page.locator('#unified-diary-form button[type=submit]').click();await waitQueue(0);
+  await page.locator('#unified-diary-form button[type=submit]').click();await page.locator('[data-guide-confirm]').click();await waitQueue(0);
   assert.equal(app.store.get(userId).vault.days.find(d=>d.date===dates[10]).notes,'Draft must survive quota failure');
   results.push({check:'injected queue-storage quota failure retains form and encrypted draft, reports no saved entry, retry succeeds'});
 

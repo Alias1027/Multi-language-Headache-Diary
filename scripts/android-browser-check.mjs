@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {createEngine} from '../android/web/engine.mjs';
+import {mobileStrings} from '../android/web/strings.mjs';
 import {encryptBackup} from '../android/web/backup.mjs';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(import.meta.dirname,'..'),results=[];
@@ -18,12 +19,12 @@ async function openPage({readFailure=false,backup=''}={}){
   try{await route.fulfill({body:await readFile(file),contentType:file.endsWith('.mjs')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/octet-stream'});}catch{await route.fulfill({status:404,body:''});}
  });
  await page.addInitScript(({readFailure,backup})=>{
-  let failed=readFailure;const values={};globalThis.__nativeTest={held:null,holdJournal:false,values,restored:null};
+  let failed=readFailure;const values={};globalThis.__nativeTest={held:null,holdJournal:false,values,restored:null,restoreCount:0};
   globalThis.AndroidBridge={call(id,method,input){const a=JSON.parse(input),test=globalThis.__nativeTest;
    const finish=()=>{try{
     let value=null;
     if(method==='import')value=backup;
-    else if(method==='restore'){for(const k of Object.keys(values))delete values[k];Object.assign(values,structuredClone(a.value));test.restored=structuredClone(values);failed=false;}
+    else if(method==='restore'){test.restoreCount++;for(const k of Object.keys(values))delete values[k];Object.assign(values,structuredClone(a.value));test.restored=structuredClone(values);failed=false;}
     else if(method==='disconnect'){}
     else if(failed)throw new Error('nativeError');
     else if(method==='get')value=values[a.key]??null;
@@ -53,7 +54,24 @@ try{
   await page.locator('#backup-password').fill(password);await page.locator('[data-mobile=restore]').click();
   await page.locator('#unified-diary-form').waitFor();
   assert.equal(await page.evaluate(()=>globalThis.__nativeTest.restored['offline-journal-v2'].pending[0].date),'2026-10-20');
-  assert.deepEqual(errors,[]);results.push({scenario:'startup read failure -> encrypted backup recovery -> saved diary retained',passed:true});await page.close();
+  assert.deepEqual(errors,[]);results.push({scenario:'startup read failure -> encrypted backup recovery -> saved diary retained',passed:true});
+  await page.waitForFunction(label=>document.querySelector('#mobile-status').textContent===label,mobileStrings.zh.restoreDone);
+  await page.locator('[data-mobile=page][data-page=settings]').click();
+  await page.locator('#backup-password').waitFor();
+  await page.evaluate(()=>{globalThis.__nativeTest.values['audio-new']={data:'YWJj',bytes:3,mime:'audio/wav'};});
+  for(const [lang,labels] of Object.entries(mobileStrings)){
+    // Same-value change triggers an unnecessary async remount after the language check.
+    if(await page.locator('#mobile-language').inputValue()!==lang)await page.locator('#mobile-language').selectOption(lang);
+    await page.waitForFunction(language=>document.documentElement.lang===language,lang);
+    await page.locator('#backup-password').fill(password);
+    await page.locator('[data-mobile=restore]').click();
+    await page.waitForFunction(label=>document.querySelector('#mobile-status').textContent===label,labels.restoreDuplicate);
+    const state=await page.evaluate(()=>globalThis.__nativeTest);
+    assert.equal(state.restoreCount,1,'Duplicate restore must not overwrite the rollback slot');
+    assert.equal(state.values['audio-new'].data,'YWJj');
+    assert.equal(state.values['android-profile-v1'].language,lang);
+  }
+  assert.deepEqual(errors,[]);results.push({scenario:'repeated encrypted import in eight languages keeps new local data and recovery point intact',passed:true});await page.close();
  }
  {
   const {page,errors}=await openPage();
@@ -61,7 +79,7 @@ try{
   await page.locator('[data-kind=days] [name=notes]').fill('synthetic note preserved while saving');
   await page.locator('[name=preventiveTaken]').selectOption('not_applicable');await page.locator('[name=dailyImpact]').selectOption('none');
   await page.evaluate(()=>{globalThis.__nativeTest.holdJournal=true;});
-  await page.locator('#unified-diary-form button[type=submit]').click();await page.waitForFunction(()=>globalThis.__nativeTest.held!==null);
+  await page.locator('#unified-diary-form button[type=submit]').click();await page.locator('[data-guide-confirm]').click();await page.waitForFunction(()=>globalThis.__nativeTest.held!==null);
   await page.locator('#mobile-language').selectOption('en');
   await page.waitForFunction(()=>document.querySelector('#mobile-language').value==='zh');
   assert.equal(await page.locator('html').getAttribute('lang'),'zh','Language change must not replace an active save form');

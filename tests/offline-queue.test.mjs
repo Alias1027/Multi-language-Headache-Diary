@@ -120,6 +120,30 @@ test('offline: invalid mixed batch rolls back locally and queued payload is immu
  const good=batch('2026-10-15',{notes:'Confirmed'});await x.queue.enqueue('diary-batch',good,'patient-a');good.records[0].record.notes='Edited external object';assert.equal(x.queue.view().vault.days[0].notes,'Confirmed');
 });
 
+test('offline: dose dates use the diary zone on both short and long DST days, including queued revisions',async()=>{
+  for(const [date,first,next] of [
+    ['2026-03-08','2026-03-08T05:00:00Z','2026-03-09T04:00:00Z'],
+    ['2025-11-02','2025-11-02T04:00:00Z','2025-11-03T05:00:00Z']
+  ]){
+    const x=setup(),initial=base();
+    initial.vault.timezone='America/New_York';
+    initial.vault.enrolled='2025-01-01';
+    await x.queue.acceptState(initial);
+    const mixed=batch(date,{acute:'yes'});
+    for(const at of [first,next])mixed.records.push({kind:'medications',record:{id:randomUUID(),revision:0,at,name:'Synthetic dose',dose:1,unit:'mg',drugClass:'other'}});
+    await assert.rejects(x.queue.enqueue('diary-batch',mixed,'patient-a'),/invalid_diary_date/);
+    assert.deepEqual(x.queue.view(),initial);
+    mixed.records.at(-1).record.at=new Date(Date.parse(next)-1000).toISOString();
+    await x.queue.enqueue('diary-batch',mixed,'patient-a');
+    const saved=x.queue.view();
+    assert.equal(saved.vault.medications.length,2);
+    const changed=batch(date,{...saved.vault.days[0],acute:'no'});
+    await assert.rejects(x.queue.enqueue('diary-batch',changed,'patient-a'),/invalid_diary_medication_conflict/);
+    assert.deepEqual(x.queue.view(),saved);
+    assert.equal(x.queue.snapshot().pending.length,1);
+  }
+});
+
 test('offline: a late stale refresh cannot erase a newer confirmed snapshot',async()=>{
  const x=setup(),initial=base();await x.queue.acceptState(initial);await x.queue.enqueue('diary-batch',batch('2026-10-15'),'patient-a');
  await x.queue.sync(server(initial));assert.equal(x.queue.snapshot().pending.length,0);await x.queue.acceptState(initial);

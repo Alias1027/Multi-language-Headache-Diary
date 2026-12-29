@@ -4,7 +4,16 @@ export const PROFILE_KEY='android-profile-v1';
 const clone=x=>structuredClone(x);
 export function httpsOrigin(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw new Error('httpsOnly');return u.origin;}
 export function createEngine({storage,locks,now=()=>new Date().toISOString()}){
- const journalStorage={...storage,put:async(k,v)=>{if(k===JOURNAL_KEY){v=clone(v);delete v.baseState?.csrf;v.history??=[];for(const p of v.pending)if(!v.history.some(h=>h.operationId===p.operationId))v.history.push(clone(p));}return storage.put(k,v);}};
+ const journalStorage={...storage,put:async(k,v)=>{
+  if(k===JOURNAL_KEY){
+   v=clone(v);
+   delete v.baseState?.csrf;
+   v.history??=[];
+   const known=new Set(v.history.map(h=>h.operationId));
+   for(const p of v.pending)if(!known.has(p.operationId))v.history.push(clone(p));
+  }
+  return storage.put(k,v);
+ }};
  const queue=createOfflineQueue({storage:journalStorage,locks,now});
  let profile;
  async function load(){profile=await storage.get(PROFILE_KEY);await queue.load();return profile;}
@@ -21,7 +30,9 @@ export function createEngine({storage,locks,now=()=>new Date().toISOString()}){
   origin=httpsOrigin(origin);
   if(remote?.user?.role!=='patient')throw new Error('patientOnly');
   if(profile.binding&&(profile.binding.origin!==origin||profile.binding.userId!==remote.user.id))throw new Error('sameAccount');
-  const j=queue.snapshot(),local=queue.view().vault;
+  // A save appends the history entry inside the storage adapter. Bind from
+  // the committed journal, not the optimistic queue snapshot.
+  const j=await queue.load(),local=queue.view().vault;
   // Reauthentication must never downgrade the last confirmed server snapshot.
   // Pending local revisions remain separate and are checked against the server below.
   if(profile.binding&&j.baseState.vault.revision>remote.vault.revision)throw new Error('offlineRevisionConflict');
@@ -35,20 +46,72 @@ export function createEngine({storage,locks,now=()=>new Date().toISOString()}){
   const linked={...profile,binding:{origin,userId:remote.user.id,email:remote.user.email,linkedAt:profile.binding?.linkedAt||now()}};
   await storage.replace({...all,[PROFILE_KEY]:linked,[JOURNAL_KEY]:next});await load();return linked;
  }
- async function save(batch){await queue.enqueue('diary-batch',batch,queue.view().user.id);return {queued:true};}
+ async function save(batch){await queue.enqueue('diary-batch',batch,profile.binding?.userId||profile.id);return {queued:true};}
  async function sync(api){if(!profile.binding)throw new Error('linkFirst');return queue.sync({readState:async()=>{const s=await api('/api/state');if(s.user.id!==profile.binding.userId)throw new Error('sameAccount');return s;},send:(path,body)=>api(path,body)});}
  async function language(value){profile={...profile,language:value};await storage.put(PROFILE_KEY,profile);}
  return {load,initialize,bind,save,sync,language,view:()=>queue.view(),pending:()=>queue.snapshot().pending,profile:()=>clone(profile)};
 }
-export function validateSnapshot(s){
- if(!s||typeof s!=='object'||!s[PROFILE_KEY]||s[PROFILE_KEY].schema!==1)throw new Error('invalidBackup');
- const p=s[PROFILE_KEY],j=s[JOURNAL_KEY];
- if(!['zh','en','es','fr','ru','ar','hi','ur'].includes(p.language)||!j||j.schema!==2||!j.baseState?.user?.id||!Array.isArray(j.pending)||!Array.isArray(j.history))throw new Error('invalidBackup');
- if(p.binding){httpsOrigin(p.binding.origin);if(p.binding.userId!==j.baseState.user.id)throw new Error('invalidBackup');}
- if(j.baseState.user.role!=='patient')throw new Error('invalidBackup');
- const v=j.baseState.vault;new Intl.DateTimeFormat('en',{timeZone:v.timezone}).format();
- for(const kind of ['days','episodes','medications','preventives']){if(!Array.isArray(v[kind]))throw new Error('invalidBackup');for(const r of v[kind])validate(kind,r);}
- for(const item of j.pending){if(item.type!=='diary-batch'||item.userId!==j.baseState.user.id||!Array.isArray(item.records))throw new Error('invalidBackup');for(const row of item.records)validate(row.kind,row.record);}
- for(const key of Object.keys(s))if(key!==PROFILE_KEY&&key!==JOURNAL_KEY&&key!=='android-care-cache'&&!key.startsWith('diary-drafts-v2-')&&!key.startsWith('audio-'))throw new Error('invalidBackup');
- return clone(s);
+
+// Pending operations are replayed in order. Their history can have the device
+// profile ID from before account linking, but must describe the same edits.
+export function validateSnapshot(input){
+ const snapshot=clone(input);
+ const requireValid=ok=>{if(!ok)throw new Error('invalidBackup');};
+ const profile=snapshot?.[PROFILE_KEY], journal=snapshot?.[JOURNAL_KEY];
+ requireValid(profile?.schema===1 && typeof profile.id==='string' && profile.id);
+ requireValid(['zh','en','es','fr','ru','ar','hi','ur'].includes(profile.language));
+ requireValid(journal?.schema===2 && Array.isArray(journal.history) && Array.isArray(journal.pending));
+ const user=journal.baseState?.user,vault=journal.baseState?.vault;
+ requireValid(user?.role==='patient' && typeof user.id==='string' && user.id);
+ if(profile.binding)httpsOrigin(profile.binding.origin);
+ requireValid(user.id===(profile.binding?profile.binding.userId:profile.id));
+ requireValid(vault?.schema===1 && validDate(vault.enrolled) && Number.isSafeInteger(vault.revision) &&
+   vault.revision>=0 && typeof vault.timezone==='string' && Array.isArray(vault.operations));
+ new Intl.DateTimeFormat('en',{timeZone:vault.timezone}).format();
+ const kinds=['days','episodes','medications','preventives'];
+ for(const kind of kinds){
+   const rows=vault[kind];
+   requireValid(Array.isArray(rows));
+   for(const row of rows)validate(kind,row);
+   requireValid(new Set(rows.map(r=>r.id)).size===rows.length);
+ }
+ requireValid(new Set(vault.days.map(day=>day.date)).size===vault.days.length);
+ const history=new Map(),pending=new Set();
+ function indexHistory(item){
+   requireValid(item?.type==='diary-batch' && [user.id,profile.id].includes(item.userId));
+   requireValid(/^[a-zA-Z0-9_-]{1,80}$/.test(item.operationId||'') && !history.has(item.operationId));
+   requireValid(validDate(item.date) && Array.isArray(item.records) && item.records.length>=1 && item.records.length<=31);
+   requireValid(item.records.filter(row=>row?.kind==='days').length===1);
+   const ids=new Set();
+   for(const row of item.records){
+     requireValid(kinds.includes(row?.kind) && row.record?.id);
+     if(row.kind==='days')requireValid(row.record.date===item.date);
+     ids.add(row.kind+':'+row.record.id);
+   }
+   requireValid(ids.size===item.records.length);
+   history.set(item.operationId,item);
+ }
+ for(const item of journal.history)indexHistory(item);
+ // Old v1 backups taken immediately after account linking can be missing
+ // just the final history row. The intact pending batch is its source.
+ const tail=journal.pending.at(-1);
+ if(profile.binding && tail && !history.has(tail.operationId)){
+   indexHistory(tail);
+   journal.history.push(clone(tail));
+ }
+ for(const item of journal.pending){
+   const logged=history.get(item?.operationId);
+   requireValid(logged && !pending.has(item.operationId) && item.type==='diary-batch' && item.userId===user.id);
+   requireValid(logged.date===item.date && JSON.stringify(logged.records)===JSON.stringify(item.records));
+   for(const row of item.records)validate(row.kind,row.record);
+   pending.add(item.operationId);
+ }
+ for(const key of Object.keys(snapshot)){
+   if(key==='diary-drafts-v2-'+user.id){
+     const drafts=snapshot[key]?.drafts;
+     requireValid(drafts && typeof drafts==='object' && !Array.isArray(drafts));
+     for(const draft of Object.values(drafts))requireValid(draft && (draft.uid==null || draft.uid===user.id));
+   } else requireValid(key===PROFILE_KEY || key===JOURNAL_KEY || key==='android-care-cache' || key.startsWith('audio-'));
+ }
+ return snapshot;
 }

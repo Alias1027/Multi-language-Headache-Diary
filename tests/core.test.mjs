@@ -29,3 +29,35 @@ test('Validation rejects impossible dates, units, negative doses and event time 
 test('FHIR R4 example preserves structured unknown and patient identifier',()=>{const f=toFHIR(syntheticVault(),'SYN-001');assert.equal(f.resourceType,'Bundle');assert.equal(f.entry.length,23);assert.equal(f.entry[22].resource.item[2].answer[0].valueCoding.code,'unknown');assert.equal(f.entry[0].resource.subject.identifier.value,'SYN-001');});
 test('Future end/followup, invalid timestamp date and fractional revision are rejected',()=>{assert.throws(()=>validate('episodes',ep('a','2026-10-09T10:00:00Z','2026-10-11T10:00:00Z'),now),/future_record/);assert.throws(()=>validate('medications',med('a','2026-10-09T10:00:00Z','triptan',{followup:{at:'2026-10-11T10:00:00Z',painFree:'yes'}}),now),/future_record/);assert.throws(()=>validate('episodes',ep('a','2026-02-30T10:00:00Z',null),now));assert.throws(()=>validate('days',{id:'a',revision:0.5,date:'2026-09-01',headache:'yes',acute:'no'},now));});
 test('Current-day events remain in diary but not complete-day report metrics',()=>{const v=vault();add(v,'episodes',ep('a','2026-10-10T01:00:00Z','2026-10-10T02:00:00Z'));const s=summarize(v,'2026-10-10','2026-10-10',now);assert.equal(v.episodes.length,1);assert.equal(s.episodes,0);assert.equal(s.headacheDays,0);assert.equal(s.eligibleDays,0);assert.equal(s.coverage,null);});
+
+test('Legacy missing responses stay out of the two independent coverage numerators',()=>{
+  const v=vault();
+  v.days=[{date:'2026-09-01',acute:'yes'},{date:'2026-09-02',headache:'no'}];
+  const s=summarize(v,'2026-09-01','2026-09-02',now);
+  assert.equal(s.statusDays,1);
+  assert.equal(s.unknownDays,1);
+  assert.equal(s.acuteStatusDays,1);
+  assert.equal(s.coverage,50);
+  assert.equal(s.calendar[0].status,'unknown');
+});
+test('Cross-day overlap uses local dates at both DST transitions and counts offset timestamps once',()=>{
+  const v=vault();
+  v.timezone='America/New_York';
+  for(const [from,to,start,end,hours] of [
+    ['2026-03-07','2026-03-09','2026-03-07T23:00:00-05:00','2026-03-09T00:00:00-04:00',24],
+    ['2026-10-31','2026-11-02','2026-10-31T23:00:00-04:00','2026-11-02T00:00:00-05:00',26]
+  ]){
+    v.episodes=[ep('multi',start,end),ep('overlap',start,end)];
+    const s=summarize(v,from,to,'2026-11-05T18:00:00Z');
+    assert.deepEqual(s.calendar.map(d=>d.episode),[true,true,false]);
+    assert.equal(s.episodes,2);
+    assert.equal(s.headacheDays,2);
+    assert.equal(s.completedUnionMinutes,hours*60);
+    const tail=summarize(v,to,to,'2026-11-05T18:00:00Z');
+    assert.equal(tail.headacheDays,0);
+  }
+  v.episodes=[ep('utc-offset','2026-09-02T06:00:00+08:00','2026-09-02T06:30:00+08:00')];
+  assert.equal(summarize(v,'2026-09-01','2026-09-01',now).episodes,1);
+});
+
+

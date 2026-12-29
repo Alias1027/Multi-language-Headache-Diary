@@ -1,4 +1,16 @@
-# Headache Diary Lab · 头痛日记 · 0.8.2
+# Headache Diary Lab · 多语言头痛日记 · 0.8.2-preview.2
+
+[发布说明](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2-preview.2) · [Windows x64 便携包](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-windows-x64-0.8.2-preview.2.zip) · [源码](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-source-0.8.2-preview.2.zip) · [SHA-256](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/SHA256SUMS.txt) · [English](README.md)
+
+## 网页与 PWA 研究预览 · 2026-12-29
+
+**请只使用虚构案例。** 选择日期，按步骤填写发作和实际用药情况，核对后再确认保存。从新版首页返回表单时，原先选定的日期和草稿都会保留。填写日期不符或回答与明细冲突时，核对前会定位到相应字段。
+
+- **查看就诊摘要。** 八种界面语言均可查看指标对应的逐日记录。医生查看需要连接服务、通过审批并获得患者授权。医师工作台会复查当前会话和授权。
+- **试填成人综合评估。** 进入“我的日记 → 综合评估 0.5”，可选择 14 个模块。题目目前仅提供中文与英文审阅稿。答卷只保存在原浏览器的原站点，不随日记同步、导出或服务器备份。请保留站点数据。
+- **核对版本。** 本次发布基于应用 0.8.2，未提供新 Android APK。[原 v0.8.2 发布页](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)仍保留 Android 0.1.0-preview APK 和原版 ZIP。临床适用性和真机验证仍待完成。
+
+[使用说明](docs/USER_GUIDE.zh.md) · [评估范围](docs/ASSESSMENT_05.md) · [第三方声明](NOTICE.md) · [合成测试](docs/LOCAL_REVIEW.md)
 
 ## 维护更新 — 2026-11-05
 
@@ -14,7 +26,7 @@
 
 新增可首次离线启动的 Android 安装包：无需账号即可记录多日头痛，支持八语言、密码加密备份/恢复，联网后明确关联患者账号并主动同步至已部署的 HTTPS 服务。录音调用手机已有录音应用，没有可用应用时可选择已有音频；不捆绑识别模型。现有浏览器和 PWA 版本保留。
 
-[安装、备份、同步与真机验收说明](docs/ANDROID_OFFLINE.md) · [八语言 Android 界面](docs/ANDROID_SCREENSHOTS.md)。现已发布[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)，包含Android 0.1.0-preview APK、源码包、Windows便携包和校验文件；[对应提交的远程自动测试](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过。旧版结果仅适用于各自版本。**真机验收安排在实验预发布后进行，当前尚未真机验证。** 见[本版发布说明](docs/RELEASE_NOTES_0.8.2.md)及[预发布后测试任务](docs/RELEASE_PARTICIPATION.md)。
+[安装、备份、同步与真机验收说明](docs/ANDROID_OFFLINE.md) · [八语言 Android 界面](docs/ANDROID_SCREENSHOTS.md)。[原 0.8.2 实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)，包含Android 0.1.0-preview APK、源码包、Windows便携包和校验文件；[对应提交的远程自动测试](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过。旧版结果仅适用于各自版本。**真机验收安排在实验预发布后进行，当前尚未真机验证。** 见[原版发布说明](docs/RELEASE_NOTES_0.8.2.md)及[预发布后测试任务](docs/RELEASE_PARTICIPATION.md)。
 
 ## 0.8.2 登录入口与医生访问授权
 
@@ -32,7 +44,7 @@
 
 简体中文 · [完整英文说明 / Full English README](README.md) · **0.8.2 实验预发布版** · Node.js 24 · [源码可见许可](LICENSE)
 
-**当前公开的0.8.2实验预发布版：** [官方仓库](https://github.com/Alias1027/Multi-language-Headache-Diary) · [四份发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [该提交自动检查](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)。0.7.0和0.6.1作为独立历史版本保留；详见[验收记录](docs/VALIDATION.md)。
+**原 v0.8.2 发布及对应历史验证** [官方仓库](https://github.com/Alias1027/Multi-language-Headache-Diary) · [四份发布附件](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [该提交自动检查](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)。0.7.0和0.6.1作为独立历史版本保留；详见[验收记录](docs/VALIDATION.md)。
 
 本项目将每日状态、头痛发作、实际用药及经人工核对的语音辅助输入整合为一个患者页面，生成保留漏填信息与记录覆盖率的随访摘要，并提供独立账号与患者授权下的医生审阅、建议与随访工作区。
 
@@ -146,9 +158,13 @@
 
 页面顶部的语言选择器用于切换界面。未单独设置报告偏好或本次报告语言时，新报告跟随界面语言；已生成报告和原始自由文本保留各自的语言。
 
-## 当前0.8.2下载与既往版本
+## 下载
 
-请从已发布的[0.8.2实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)下载[源码ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-source-0.8.2.zip)、[Windows x64便携ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-windows-x64-0.8.2.zip)、[Android 0.1.0-preview APK](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-android-0.1.0-preview.apk)及[SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/SHA256SUMS.txt)。逐一核对下载文件的SHA-256；使用步骤见[Windows包说明](docs/WINDOWS_PORTABLE.md)和[Android指南](docs/ANDROID_OFFLINE.md)。[标签提交的远程检查](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过。当前在线文档可能晚于冻结的发布包。
+[发布说明](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2-preview.2) · [Windows x64 便携包](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-windows-x64-0.8.2-preview.2.zip) · [源码](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-source-0.8.2-preview.2.zip) · [SHA-256](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/SHA256SUMS.txt)
+
+### 原 v0.8.2 与 Android 0.1.0-preview
+
+如需原版，请从[原 0.8.2 实验预发布版](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2)下载[源码ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-source-0.8.2.zip)、[Windows x64便携ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-windows-x64-0.8.2.zip)、[Android 0.1.0-preview APK](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-android-0.1.0-preview.apk)及[SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/SHA256SUMS.txt)。逐一核对下载文件的SHA-256；使用步骤见[Windows包说明](docs/WINDOWS_PORTABLE.md)和[Android指南](docs/ANDROID_OFFLINE.md)。[标签提交的远程检查](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776)已通过。当前在线文档可能晚于冻结的发布包。
 
 ### 既往已发布的0.7.0
 

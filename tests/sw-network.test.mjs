@@ -4,10 +4,12 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {APP_VERSION} from '../public/release.mjs';
 const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+const activeCache = worker.match(/const CACHE='([^']+)'/)[1];
+assert.ok(activeCache.startsWith('headache-shell-'+APP_VERSION+'-'));
 function harness({cached=new Map(),network=async()=>{throw Error('offline');},install=async()=>{},storageFull=false}={}){
   const handlers={},puts=[],deletes=[],matches=[];let skips=0;
   const self={location:{origin:'https://diary.example.invalid'},addEventListener:(name,fn)=>handlers[name]=fn,skipWaiting:()=>skips++,clients:{claim:async()=>{}}};
-  const caches={open:async()=>({addAll:install,put:async(key,response)=>{if(storageFull)throw Error('QuotaExceededError');puts.push(key);cached.set(key,response);}}),match:async(key,options)=>{matches.push({key,options});return cached.get(key)?.clone();},keys:async()=>['headache-shell-0.6.1','headache-shell-'+APP_VERSION,'other-app-cache'],delete:async key=>deletes.push(key)};
+  const caches={open:async()=>({addAll:install,put:async(key,response)=>{if(storageFull)throw Error('QuotaExceededError');puts.push(key);cached.set(key,response);}}),match:async(key,options)=>{matches.push({key,options});return cached.get(key)?.clone();},keys:async()=>['headache-shell-0.6.1','headache-shell-'+APP_VERSION,'headache-shell-'+APP_VERSION+'-daily-form-1','headache-shell-'+APP_VERSION+'-sync-2',activeCache,'other-app-cache'],delete:async key=>deletes.push(key)};
   vm.runInNewContext(worker,{self,caches,fetch:network,URL,Response,AbortController,setTimeout:(fn)=>setTimeout(fn,20),clearTimeout});
   const get=(pathname,mode='cors')=>{let response;handlers.fetch({request:{url:'https://diary.example.invalid'+pathname,method:'GET',mode},respondWith:value=>response=value});return response;};
   return {handlers,get,puts,deletes,matches,skips:()=>skips};
@@ -17,7 +19,7 @@ test('Cached shell and locale return immediately without network or query-specif
   assert.equal(await (await h.get('/?v='+APP_VERSION,'navigate')).text(),'shell');
   assert.equal(await (await h.get('/locales/ur.mjs?cache=other')).text(),'urdu');
   assert.equal(requests,0);assert.equal(h.puts.length,0);
-  assert.ok(h.matches.every(x=>x.options.cacheName==='headache-shell-'+APP_VERSION));
+  assert.ok(h.matches.every(x=>x.options.cacheName===activeCache));
 });
 test('Uncached slow resource fails within bounded wait; API is never intercepted',async()=>{
   let aborted=false;const h=harness({network:async(request,{signal})=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{aborted=true;reject(Error('timeout'));},{once:true}))});
@@ -36,7 +38,7 @@ test('Failed worker install preserves old cache and waits for old tabs on succes
   assert.deepEqual(h.deletes,[]);assert.equal(h.skips(),0);
   const ready=harness();ready.handlers.install({waitUntil:p=>installPromise=p});await installPromise;assert.equal(ready.skips(),0);
   let activation;ready.handlers.activate({waitUntil:p=>activation=p});await activation;
-  assert.deepEqual(ready.deletes,['headache-shell-0.6.1']);assert.doesNotMatch(worker,/indexedDB|localStorage|sessionStorage/);
+  assert.deepEqual(ready.deletes,['headache-shell-0.6.1','headache-shell-'+APP_VERSION,'headache-shell-'+APP_VERSION+'-daily-form-1','headache-shell-'+APP_VERSION+'-sync-2']);assert.doesNotMatch(worker,/indexedDB|localStorage|sessionStorage/);
 });
 test('Storage pressure does not discard an otherwise successful static response',async()=>{
   const h=harness({storageFull:true,network:async()=>new Response('usable online module')});

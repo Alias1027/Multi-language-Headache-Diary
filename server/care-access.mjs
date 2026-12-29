@@ -32,7 +32,7 @@ export function saveGrant(store,patient,body){
 }
 export function authorizedPatients(store,actor){
  if(!clinicianActive(actor))fail('clinician_pending');
- return store.db.prepare('SELECT patient_id FROM care_grants WHERE clinician_id=?').all(actor.id).flatMap(r=>{try{const g=activeGrant(store,r.patient_id,actor.id);return [{id:g.patientId,label:g.label,expiresAt:g.expiresAt}];}catch{return [];}});
+ return store.db.prepare('SELECT patient_id FROM care_grants WHERE clinician_id=?').all(actor.id).flatMap(r=>{try{const g=activeGrant(store,r.patient_id,actor.id);return [{id:g.patientId,label:g.label,expiresAt:g.expiresAt,grantId:g.id}];}catch{return [];}});
 }
 // Explicit allowlist: no contacts, sharing credentials, audit, recordings or jobs.
 export function clinicalVault(v){const keys=['schemaVersion','revision','synthetic','timezone','language','reportLanguage','reportLanguageMode','enrolled','days','episodes','medications','preventives','reports'];return Object.fromEntries(keys.filter(k=>Object.hasOwn(v,k)).map(k=>[k,structuredClone(v[k])]));}

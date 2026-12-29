@@ -1,4 +1,4 @@
-import {applyRecord,dateAt,boundary,addDays,validDate} from './domain.mjs';
+import {applyRecord,validDate,diaryDayIssue} from './domain.mjs';
 
 export const JOURNAL_KEY='offline-journal-v2';
 const clone=value=>structuredClone(value);
@@ -42,14 +42,8 @@ function checkLocal(v,item,now){
     try{applyRecord(v,kind,record,operation(item,i),now);}catch(err){if(['revision_conflict','date_conflict'].includes(err.message))throw failure('offlineRevisionConflict',409);throw err;}
   }
   if(item.type!=='diary-batch')return;
-  const lo=boundary(item.date,v.timezone),hi=boundary(addDays(item.date,1),v.timezone);
-  const overlaps=r=>Date.parse(r.start)<hi&&(r.end?Date.parse(r.end):r.endStatus==='ongoing'?Date.parse(now)+1:Date.parse(r.start)+1)>lo;
-  for(const {kind,record} of rows){
-    if(kind==='days'&&record.date!==item.date||kind==='medications'&&dateAt(record.at,v.timezone)!==item.date||kind==='episodes'&&!overlaps(record))throw failure('invalid_diary_date');
-  }
-  const day=v.days.find(r=>r.date===item.date);
-  if(day.headache==='no'&&v.episodes.some(overlaps))throw failure('invalid_diary_headache_conflict');
-  if(day.acute==='no'&&v.medications.some(r=>dateAt(r.at,v.timezone)===item.date))throw failure('invalid_diary_medication_conflict');
+  const issue=diaryDayIssue(v,item.date,rows,Date.parse(now));
+  if(issue)throw failure(issue.code);
 }
 
 // Every mutation rereads the encrypted envelope inside an origin-wide lock.
@@ -58,7 +52,14 @@ export function createOfflineQueue({storage,locks=globalThis.navigator?.locks,no
   let snapshot={schema:2,baseState:null,pending:[]};
   const locked=task=>{if(!locks?.request)throw failure('storageLockUnavailable');return locks.request('headache-diary-journal',task);};
   async function read(){
-    const stored=await storage.get(JOURNAL_KEY);if(stored)return stored;
+    const stored=await storage.get(JOURNAL_KEY);
+    if(stored!=null){
+      // Do not reinterpret a newer or damaged journal as empty, including on re-authentication.
+      if(stored.schema!==2||!Array.isArray(stored.pending)||
+          (stored.baseState==null?stored.pending.length>0:!stored.baseState.user?.id||stored.baseState.vault?.schema!==1))
+        throw failure('offlineSaveFailed');
+      return stored;
+    }
     const baseState=await storage.get('state'),old=await storage.get('pending')||[];
     return {schema:2,baseState,pending:old.map(item=>({...item,type:item.type||'record',userId:item.userId||baseState?.user?.id,queuedAt:item.queuedAt||now(),status:item.status||'pending'}))};
   }

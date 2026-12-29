@@ -12,3 +12,24 @@ test('Scheduler is idempotent for same source revision and completed period',t=>
 test('Expired consent blocks delivery and new consent cannot revive old queued work',t=>{const {store,user}=setup(t);queueReport(store,user,'2026-09-01','2026-09-28','en');user.vault.consent.id='replacement';processQueue(store,user,{force:true});assert.equal(user.vault.jobs[0].status,'cancelled');user.vault.consent.expires='2000-01-01T00:00:00Z';assert.throws(()=>queueReport(store,user,'2026-09-01','2026-09-28','en'),/consent_required/);});
 test('Queued packet is immutable across later in-memory edits',t=>{const {store,user}=setup(t);const j=queueReport(store,user,'2026-09-01','2026-09-28','en');user.vault.days[0].notes='later-change';const p=unseal(j.packet,store.hospitalKey,'transfer:'+j.id);assert.equal(p.details.days[0].notes,'');assert.equal(p.revision,1);});
 test('Manual retry recovers needs_attention without creating a new transfer ID',t=>{const {store,user}=setup(t);const j=queueReport(store,user,'2026-09-01','2026-09-28','en');for(let i=0;i<5;i++)processQueue(store,user,{force:true,fault:'offline'});processQueue(store,user,{force:true,retryAttention:true});assert.equal(j.status,'delivered');assert.equal(j.attempts,6);assert.equal(store.hospital.prepare('SELECT count(*) AS n FROM receipts').get().n,1);});
+
+test('Detailed transfers use diary-local half-open episode intervals and never extend an unknown end',t=>{
+  const {store,user}=setup(t);
+  const v=user.vault;
+  const episode=(id,start,end,endStatus)=>({id,start,end,endStatus});
+  v.episodes=[
+    episode('prior-unknown','2026-08-30T01:00:00Z',null,'unknown'),
+    episode('ended-at-midnight','2026-08-31T15:00:00Z','2026-08-31T16:00:00Z','ended'),
+    episode('carried','2026-08-31T15:00:00Z','2026-08-31T16:00:00.001Z','ended'),
+    episode('ongoing','2026-08-31T15:00:00Z',null,'ongoing'),
+    episode('same-day-unknown','2026-09-01T02:00:00Z',null,'unknown'),
+    episode('next-day','2026-09-01T16:00:00Z',null,'unknown')
+  ];
+  const job=queueReport(store,user,'2026-09-01','2026-09-01','en','2026-09-04T00:00:00Z');
+  const packet=unseal(job.packet,store.hospitalKey,'transfer:'+job.id);
+  assert.deepEqual(packet.details.episodes.map(e=>e.id),['carried','ongoing','same-day-unknown']);
+  assert.equal(packet.report.summary.carriedIn,2);
+  assert.equal(packet.report.summary.episodes,1);
+});
+
+

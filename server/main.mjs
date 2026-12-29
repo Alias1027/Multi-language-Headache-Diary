@@ -12,7 +12,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {Store,checkPassword} from './storage.mjs';
-import {emptyVault,applyRecord,createReport,toFHIR,LANGUAGES,validDate,dateAt} from './core.mjs';
+import {emptyVault,applyRecord,createVisitReport as createReport,toFHIR,LANGUAGES,validDate,dateAt} from './core.mjs';
 import {syntheticVault} from './fixtures.mjs';
 import {queueReport,processQueue,runSchedule,cancelPending,correctSharedReports} from './sharing.mjs';
 import {prepareVoice,handleVoice,voiceProviderFromEnv,MAX_AUDIO_BYTES,checkVoiceSource} from './voice.mjs';

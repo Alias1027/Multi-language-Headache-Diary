@@ -11,9 +11,9 @@ export function prepareCare(store){store.db.exec('CREATE TABLE IF NOT EXISTS car
 export function careContext(store,actor,patientId=null){
   if(actor.profile.role!=='clinician')return {actor,patient:actor,role:'patient'};
   if(!clinicianActive(actor)||!patientId)fail('care_access_denied',403);
-  activeGrant(store,patientId,actor.id);const patient=store.get(patientId);
+  const grant=activeGrant(store,patientId,actor.id);const patient=store.get(patientId);
   if(!patient||patient.profile.role==='clinician')fail('care_access_denied',403);
-  return {actor,patient,role:'clinician'};
+  return {actor,patient,role:'clinician',grantId:grant.id};
 }
 export function ensureDemoPair(store,patient){
   if(!patient.vault.synthetic||patient.profile.role==='clinician')fail('care_demo_only',403);

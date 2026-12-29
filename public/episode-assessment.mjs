@@ -32,9 +32,14 @@ export function assessmentIssues(r){
 export const assessmentText=(lang,key)=>uiText(lang,'assessment',key);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-export function renderDayAssessment(r,T){
-  const select=(name,values)=>`<div class="field"><label>${esc(T(name))} <span class="quality-required">${esc(T('required'))}</span><select name="${name}" aria-required="true"><option value="">${esc(T('choose'))}</option>${values.map(v=>`<option value="${v}" ${v===r[name]?'selected':''}>${esc(T(v==='unknown'?'answerUnknown':v))}</option>`).join('')}</select></label><p class="field-error" data-assessment-error="${name}" role="alert" hidden></p></div>`;
-  return `<div data-day-assessment class="form-grid">${select('preventiveTaken',['not_applicable','yes','no','unknown'])}${select('dailyImpact',['none','limited','unable','unknown'])}</div>`;
+export function renderDailyPeak(row,labels,T) {
+  const values=Array.from({length:10},(_,i)=>i+1);
+  return `<label class="field" data-daily-peak ${row.headache==='yes'?'':'hidden'}>${esc(labels.q2)}<select name="dayPeak"><option value="">${esc(T('answerUnknown'))}</option>${values.map(n=>`<option value="${n}" ${n===Number(row.dayPeak)?'selected':''}>${n}</option>`).join('')}</select></label>`;
+}
+
+export function renderDayAssessment(r,T,part='both',impactLabel=T('dailyImpact')){
+  const select=(name,values)=>`<div class="field"><label>${esc(name==='dailyImpact'?impactLabel:T(name))} <span class="quality-required">${esc(T('required'))}</span><select name="${name}" aria-required="true"><option value="">${esc(T('choose'))}</option>${values.map(v=>`<option value="${v}" ${v===r[name]?'selected':''}>${esc(T(v==='unknown'?'answerUnknown':v))}</option>`).join('')}</select></label><p class="field-error" data-assessment-error="${name}" role="alert" hidden></p></div>`;
+  return `<div data-day-assessment class="form-grid">${part==='impact'?'':select('preventiveTaken',['not_applicable','yes','no','unknown'])}${part==='preventive'?'':select('dailyImpact',['none','limited','unable','unknown'])}</div>`;
 }
 
 export function renderAssessment(r,T,codes){
@@ -69,12 +74,16 @@ export function checkAssessment(root,T,focus=true){
     const issues=(section.hasAttribute('data-day-assessment')?dayAssessmentIssues:assessmentIssues)(readAssessment(scope));section.dataset.checked='true';
     for(const hint of section.querySelectorAll('[data-assessment-error]')){hint.hidden=true;hint.textContent='';}
     for(const el of section.querySelectorAll('[aria-invalid]'))el.removeAttribute('aria-invalid');
-    for(const {field,key} of issues){const hint=section.querySelector(`[data-assessment-error="${field}"]`);hint.textContent=T(key);hint.hidden=false;for(const el of section.querySelectorAll(`[name="${field}"]`))el.setAttribute('aria-invalid','true');first??=section.querySelector(`[name="${field}"]`);}
+    for(const {field,key} of issues){const hint=section.querySelector(`[data-assessment-error="${field}"]`);if(!hint)continue;hint.textContent=T(key);hint.hidden=false;for(const el of section.querySelectorAll(`[name="${field}"]`))el.setAttribute('aria-invalid','true');first??=section.querySelector(`[name="${field}"]`);}
   }
   if(first&&focus){first.scrollIntoView({block:'center'});first.focus({preventScroll:true});}return !first;
 }
 export function updateAssessment(target,T){
   const scope=target.closest('[data-kind],form[data-record-kind]');if(!scope)return;
+  if(target.name==='headache'){
+    const label=scope.querySelector('[data-daily-peak]');
+    if(label){label.hidden=target.value!=='yes';if(label.hidden)label.querySelector('select').value='';}
+  }
   const mappings={reportedDurationMinutes:'durationStatus',reportedFrequency:'frequencyStatus',symptoms:'symptomsStatus',suspectedTriggers:'triggersStatus'};
   const status=mappings[target.name];
   if(status&&(target.type==='checkbox'?target.checked:target.value.trim()))scope.querySelector(`[name="${status}"]`).value=target.type==='checkbox'?'present':'reported';

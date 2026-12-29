@@ -1,16 +1,19 @@
 import {randomUUID} from 'node:crypto';
 import {reportLanguage} from '../public/report-options.mjs';
 import {seal,unseal} from './storage.mjs';
-import {createReport,previousPeriod,dateAt} from './core.mjs';
+import {createReport,previousPeriod,dateAt,addDays,boundary,episodeOverlaps} from './core.mjs';
 export function authorized(v,now=Date.now()) {return v.consent?.active===true && Date.parse(v.consent.expires)>now && v.consent.institution==='mock-clinic';}
 export function queueReport(store,user,from,to,language,now=new Date().toISOString()) {
   const v=user.vault;if(!authorized(v,Date.parse(now)))throw new Error('consent_required');
   if(v.jobs.some(j=>j.from===from&&j.to===to&&j.revision===v.revision&&j.consentId===v.consent.id&&!['cancelled','superseded'].includes(j.status)))return null;
   const report=createReport(v,from,to,language,now);v.reports.push(report);
   const job={id:randomUUID(),from,to,revision:v.revision,reportId:report.id,consentId:v.consent.id,status:'queued',attempts:0,nextAttempt:Date.parse(now),createdAt:now,scope:v.consent.scope};
+  const lo = boundary(from, v.timezone);
+  const hi = boundary(addDays(to, 1), v.timezone);
+  const nowMs = Date.parse(now);
   const details=job.scope==='details'?{
-    days:v.days.filter(d=>d.date>=from&&d.date<=to),
-    episodes:v.episodes.filter(e=>dateAt(e.start,v.timezone)<=to&&(!e.end||dateAt(e.end,v.timezone)>=from)),
+    days:v.days.filter(d=>d.date>=from&&d.date<=to).map(({dayPeak,...authorizedFields})=>authorizedFields),
+    episodes:v.episodes.filter(e=>episodeOverlaps(e,lo,hi,nowMs)),
     medications:v.medications.filter(m=>{const d=dateAt(m.at,v.timezone);return d>=from&&d<=to;})}:undefined;
   job.packet=seal({transferId:job.id,institution:'mock-clinic',patient:store.hash(user.id+':mock-clinic'),revision:job.revision,report,details},store.hospitalKey,'transfer:'+job.id);
   v.jobs.push(job);store.audit(user.id,'share_queued');return job;

@@ -1,7 +1,11 @@
 # Validation record — 0.8.2
 
 
-## Current 0.8.2 release evidence — 2026-10-23
+## 0.8.2-preview.2 · 2026-12-29
+
+Use [synthetic checks](LOCAL_REVIEW.md) for the current branch. The figures below apply to historical tags only. Physical-device and clinical evaluation remain pending.
+
+## Original 0.8.2 release evidence — 2026-10-23
 
 Web/server **0.8.2**, Android **0.1.0-preview**. **200/200 core tests** pass with no skips, failures or cancellations ([core output](test-results.txt)); **141/141 browser checks** pass: 50 general UI, 21 patient/voice, 46 clinician/access/history and 24 offline/weak-network checks. A further **2/2 Android UI fault-injection scenarios** pass in a real Edge browser with an explicitly simulated native bridge: recovery after a vault-read failure, and preservation while a save delays language/navigation changes. These two checks are not Android-device tests.
 

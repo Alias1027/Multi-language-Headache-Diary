@@ -1,4 +1,16 @@
-# Headache Diary Lab · 0.8.2
+# Headache Diary Lab · 0.8.2-preview.2
+
+[Release notes](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2-preview.2) · [Windows x64 portable](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-windows-x64-0.8.2-preview.2.zip) · [Source](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-source-0.8.2-preview.2.zip) · [SHA-256](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/SHA256SUMS.txt) · [简体中文](README.zh-CN.md)
+
+## Web and PWA research preview · 29 December 2026
+
+**Try a fictional case.** Choose a date, record an attack or medication, then review and confirm the entry. The diary flags a date mismatch or conflicting answer before review. Opening the form from the redesigned home page preserves the selected date and draft.
+
+- **Explore a visit summary.** Inspect the dates behind a measure in eight interface languages. Clinician access requires a service connection, approval and patient permission. Tabs recheck the active session and grant.
+- **Try the optional adult assessment.** Open My diary → Comprehensive assessment 0.5. Its 14 modules are available in Chinese and English for review. Responses stay in the original browser and site, outside diary sync, exports and server backups. Keep site data intact.
+- **Check the build.** This tag identifies a preview of app version 0.8.2. No new Android APK is included. The [earlier v0.8.2 release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) retains the original Android 0.1.0-preview APK and its original ZIPs. Clinical suitability and physical-device testing remain open.
+
+[User guide](docs/USER_GUIDE.en.md) · [Assessment scope](docs/ASSESSMENT_05.md) · [Third-party notices](NOTICE.md) · [Synthetic checks](docs/LOCAL_REVIEW.md)
 
 ## Maintenance update — 2026-11-05
 
@@ -14,7 +26,7 @@ Current source includes expired-session sign-out recovery, clear clinician regis
 
 A bundled Android app now starts offline without an account, supports consecutive-day entries in all eight languages, password-encrypted backups/restoration, and explicit account linking/manual synchronization to a deployed HTTPS service. Recording delegates to an installed phone recorder, with an existing-audio picker fallback. No speech model is bundled. Browser and PWA versions are retained.
 
-[Installation, backup, sync and real-device checklist](docs/ANDROID_OFFLINE.md) · [Eight-language Android screenshots](docs/ANDROID_SCREENSHOTS.md). The [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) now includes the Android 0.1.0-preview APK, source ZIP, Windows portable ZIP and checksums. [Hosted CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) passed for the tagged commit; older CI results apply only to their own versions. **Physical-device acceptance is scheduled after the experimental pre-release; the candidate is not yet physically device-validated.** See [current release notes](docs/RELEASE_NOTES_0.8.2.md) and [post-pre-release testing tasks](docs/RELEASE_PARTICIPATION.md).
+[Installation, backup, sync and real-device checklist](docs/ANDROID_OFFLINE.md) · [Eight-language Android screenshots](docs/ANDROID_SCREENSHOTS.md). The [original 0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) includes the Android 0.1.0-preview APK, source ZIP, Windows portable ZIP and checksums. [Hosted CI](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) passed for the tagged commit; older CI results apply only to their own versions. **Physical-device acceptance is scheduled after the experimental pre-release; the candidate is not yet physically device-validated.** See [original release notes](docs/RELEASE_NOTES_0.8.2.md) and [post-pre-release testing tasks](docs/RELEASE_PARTICIPATION.md).
 
 ## 0.8.2 Sign-in portals and clinician access
 
@@ -32,7 +44,7 @@ Both portals and patient navigation are available in all eight languages, with r
 
 [简体中文 / Chinese](README.zh-CN.md) · **English documentation** · **0.8.2 research pre-release** · Node.js 24 · [Source-available license](LICENSE)
 
-**Published 0.8.2 research pre-release:** [repository](https://github.com/Alias1027/Multi-language-Headache-Diary) · [four download assets](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [passing CI for the tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776). Historical 0.7.0 and 0.6.1 remain available as separate versions; see [validation](docs/VALIDATION.md).
+**Original v0.8.2 release and historical checks** [repository](https://github.com/Alias1027/Multi-language-Headache-Diary) · [four download assets](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) · [passing CI for the tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776). Historical 0.7.0 and 0.6.1 remain available as separate versions; see [validation](docs/VALIDATION.md).
 
 Headache Diary Lab connects daily status, headache episodes, medication use and reviewed voice-assisted input in one patient page. It produces reproducible summaries that show missing days and record coverage, alongside a separately authenticated and patient-authorized clinician workspace for assessments, advice and follow-up.
 
@@ -146,9 +158,13 @@ An actual start date enables a 28-day-before/28-day-after diary view with comple
 
 Use the language selector at the top of the page to change the interface. New reports follow that language unless a separate report preference or per-report choice is set. Existing reports and original free-text notes retain their own language.
 
-## Current 0.8.2 downloads and earlier releases
+## Downloads
 
-Download the published [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) assets: [source ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-source-0.8.2.zip), [Windows x64 portable ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-windows-x64-0.8.2.zip), [Android 0.1.0-preview APK](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-android-0.1.0-preview.apk), and [SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/SHA256SUMS.txt). Verify each downloaded file against the checksum file; see the [Windows package guide](docs/WINDOWS_PORTABLE.md) and [Android guide](docs/ANDROID_OFFLINE.md). [Hosted checks for the tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) passed. The current documentation may be newer than the frozen release archives.
+[Release notes](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2-preview.2) · [Windows x64 portable](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-windows-x64-0.8.2-preview.2.zip) · [Source](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/headache-diary-source-0.8.2-preview.2.zip) · [SHA-256](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2-preview.2/SHA256SUMS.txt)
+
+### Original v0.8.2 including Android 0.1.0-preview
+
+For the original build, download the [0.8.2 research pre-release](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/tag/v0.8.2) assets: [source ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-source-0.8.2.zip), [Windows x64 portable ZIP](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-windows-x64-0.8.2.zip), [Android 0.1.0-preview APK](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/headache-diary-android-0.1.0-preview.apk), and [SHA256SUMS.txt](https://github.com/Alias1027/Multi-language-Headache-Diary/releases/download/v0.8.2/SHA256SUMS.txt). Verify each downloaded file against the checksum file; see the [Windows package guide](docs/WINDOWS_PORTABLE.md) and [Android guide](docs/ANDROID_OFFLINE.md). [Hosted checks for the tagged commit](https://github.com/Alias1027/Multi-language-Headache-Diary/actions/runs/40021043776) passed. The current documentation may be newer than the frozen release archives.
 
 ### Earlier published 0.7.0
 

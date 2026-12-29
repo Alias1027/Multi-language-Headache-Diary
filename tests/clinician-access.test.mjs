@@ -25,3 +25,46 @@ test('Review and authorization contents are encrypted and do not grant export of
 test('All eight access catalogs expose the same complete keys',()=>{const keys=Object.keys(accessCatalogs.en).sort();assert.equal(Object.keys(accessCatalogs).length,8);for(const c of Object.values(accessCatalogs)){assert.deepEqual(Object.keys(c).sort(),keys);assert.ok(Object.values(c).every(x=>typeof x==='string'&&x.length));}});
 test('Another authorized clinician cannot see or overwrite a private draft',async t=>{const x=await setup(t),me=await x.grant();const draft=await x.d.call(x.route('save'),{kind:'plans',record:{status:'draft',change:'start',medication:'PRIVATE_DRAFT',start:'2026-09-15'},revision:0,operationId:randomUUID()});assert.equal(draft.status,200);const other=x.client(),credentials={email:'other-doctor@example.invalid',password:'Other-doctor-secret',name:'Other doctor'};await other.call('/api/clinician/register',credentials);const account=approveClinician(x.app.store,x.app.store.findEmail(credentials.email).id);await other.call('/api/clinician/login',credentials);other.setCsrf((await other.call('/api/clinician/me')).data.csrf);await x.p.call('/api/care/access',{code:account.profile.careCode,label:'Synthetic',days:7,consent:true});const view=await other.call(x.route('patient'));assert.ok(!JSON.stringify(view.data).includes('PRIVATE_DRAFT'));assert.equal((await other.call(x.route('save'),{kind:'plans',record:{id:draft.data.id,status:'draft',change:'start',medication:'Overwritten',start:'2026-09-15'},revision:1,operationId:randomUUID()})).status,403);assert.equal((await x.d.call(x.route('patient'))).data.care.plans[0].medication,'PRIVATE_DRAFT');});
 test('Revoked and re-granted permission cannot reuse an older review',async t=>{const x=await setup(t);await x.grant();const r=await x.review();await x.p.call('/api/care/access',{revoke:true,clinicianId:x.doctorId});await x.grant();const result=await x.d.call(x.route('save'),{kind:'followups',record:{status:'scheduled',due:'2026-10-25',method:'clinic',focus:'Synthetic'},revision:0,reviewId:r.id,operationId:randomUUID()});assert.equal(result.data.error,'care_review_stale');});
+
+test('An open workspace cannot receive the replacement session or its patient data',async t=>{
+ const x=await setup(t);
+ await x.grant();
+ const me=(await x.d.call('/api/clinician/me')).data;
+ const headers={'X-Clinician-Id':me.user.id,'X-CSRF-Token':me.csrf};
+ const other={email:'replacement@example.invalid',password:'Second-synthetic-password',name:'Another doctor'};
+ await x.d.call('/api/clinician/register',other);
+ const account=approveClinician(x.app.store,x.app.store.findEmail(other.email).id);
+ await x.p.call('/api/care/access',{code:account.profile.careCode,label:'Same patient',days:7,consent:true});
+ await x.d.call('/api/clinician/login',other);
+ for(const path of ['/api/clinician/me',x.route('patient')]){
+   const denied=await x.d.call(path,undefined,headers);
+   assert.equal(denied.status,403);
+   assert.deepEqual(denied.data,{error:'clinician_session_changed'});
+ }
+ const current=(await x.d.call('/api/clinician/me')).data;
+ assert.equal(current.user.id,account.id);
+ const response=await x.d.call(x.route('report'),{from:'2026-09-01',to:'2026-09-28',language:'en'},{...headers,'X-CSRF-Token':current.csrf});
+ assert.equal(response.status,403);
+ assert.equal(x.app.store.get(x.state.user.id).vault.reports.length,x.state.vault.reports.length);
+});
+
+test('A stale grant generation cannot access or save private forms after re-authorization',async t=>{
+ const x=await setup(t);
+ await x.grant();
+ const me=(await x.d.call('/api/clinician/me')).data;
+ const headers={'X-Clinician-Id':me.user.id,'X-Care-Grant':me.patients[0].grantId};
+ assert.ok(headers['X-Care-Grant']);
+ assert.equal((await x.d.call(x.route('patient'),undefined,headers)).status,200);
+ await x.p.call('/api/care/access',{revoke:true,clinicianId:x.doctorId});
+ await x.p.call('/api/care/access',{code:me.user.code,label:'New grant',days:7,consent:true});
+ const form={kind:'plans',record:{status:'draft',change:'start',medication:'OLD',start:'2026-09-15'},revision:0,operationId:randomUUID()};
+ for(const [url,data] of [[x.route('patient')],[x.route('save'),form],[x.route('report'),{from:'2026-09-01',to:'2026-09-28',language:'en'}]]){
+   const denied=await x.d.call(url,data,headers);
+   assert.equal(denied.status,403);
+   assert.equal(denied.data.error,'clinician_access_changed');
+ }
+ const fresh=(await x.d.call('/api/clinician/me')).data.patients[0].grantId;
+ assert.notEqual(fresh,headers['X-Care-Grant']);
+ assert.equal((await x.d.call(x.route('patient'),undefined,{...headers,'X-Care-Grant':fresh})).data.care.plans.length,0);
+});
+
