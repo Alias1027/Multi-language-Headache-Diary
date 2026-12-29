@@ -16,6 +16,7 @@ try{
  let requests=0;page.on('request',r=>{if(r.url().endsWith('/api/clinician/register'))requests++;});
  const passed=[];
  for(const lang of ['zh','en','es','fr','ru','ar','hi','ur']){
+  await page.setViewportSize({width:390,height:844});
   await page.goto(origin+'/clinician.html?lang='+lang);
   const email='registration-'+lang+'@example.invalid',password='Synthetic-registration-test-only';
   await page.locator('[name=email]').fill(email);await page.locator('[name=password]').fill(password);
@@ -24,6 +25,8 @@ try{
   for(const name of ['', '   ']){
    await page.locator('[name=name]').fill(name);await page.locator('button[value=register]').click();
    await page.locator('#doctor-name-error:not([hidden])').waitFor();
+   assert.equal(await page.locator('#doctor-name-error').getAttribute('role'),'alert');
+   assert.equal(await page.locator('#toast').isVisible(),false,'Inline name errors should not cover the registration actions');
    assert.equal(requests,before,'Blank display name must be caught before sending registration');
    assert.equal(await page.locator('[name=name]').getAttribute('aria-invalid'),'true');
    assert.equal(await page.locator('[name=name]').evaluate(el=>el===document.activeElement),true);
@@ -35,6 +38,10 @@ try{
   const registered=page.waitForResponse(r=>r.url().endsWith('/api/clinician/register'));
   await page.locator('button[value=register]').click();assert.equal((await registered).status(),201);
   await page.waitForFunction(()=>document.querySelector('[name=email]').value==='');
+  const status=page.locator('#toast.show');
+  await status.waitFor();
+  assert.equal(await status.getAttribute('role'),'status');
+  assert.equal(await status.evaluate(el=>getComputedStyle(el).pointerEvents),'none','Passive status must not intercept taps');
   const user=app.store.get(app.store.findEmail(email).id);
   assert.equal(user.profile.displayName,'Synthetic '+lang+' reviewer');assert.equal(user.profile.clinicianApproved,false);
   assert.equal(app.store.db.prepare('SELECT count(*) AS n FROM care_grants').get().n,0);
